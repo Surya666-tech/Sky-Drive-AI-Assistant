@@ -1,0 +1,14 @@
+# Secrets: the real .env is never committed (D10). Only .env.example is.
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS and Office clutter
+.DS_Store
+~$*

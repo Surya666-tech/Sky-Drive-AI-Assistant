@@ -1,0 +1,7 @@
+# The libraries we chose (session 1). Exact versions, none released in the 14 days before Dec 21, 2026.
+# requirements.txt is generated from this file and pins every dependency. Rebuild it with:
+#   uv pip compile requirements.in --python-version 3.13 --exclude-newer 2026-12-07 -o requirements.txt
+PyYAML==6.0.4
+textstat==0.7.13
+pandas==3.1.2
+pytest==9.2.0
