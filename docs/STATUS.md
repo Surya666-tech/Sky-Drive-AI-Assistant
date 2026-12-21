@@ -4,7 +4,7 @@
 - **Results** (results/2026-12-21_1002_free-checks/): 32/32 pages pass content checks a–g · 32/32 at grade 8 or lower (median 4.8, highest A2 6.8) · 14/14 planted mistakes caught. Cost $0, no API calls.
 - **Warning:** FACTS.md "Used on" for the main line misses C10 (D31).
 - **Failing:** nothing.
-- **Not done:** git init, first commit, GitHub repo and push — waiting for Surya.
+- **Git:** first commit d86cd7e on main (local only). Not done: GitHub repo and push — waiting for Surya.
 - **Waiting for Surya:** D29–D32 in DECISIONS.md · open review comments on C-006 (reword note) and C-018 (PASS note per D19).
 - **Next, Surya (~45 min):** review tests/anchors.csv (10) and the 13 cases marked "Surya to review" in tests/cases.csv.
 - **Next, Claude Code session 2 ($0):** prototype skeleton — page loader, local retrieval by page ID, rule-based emergency check; 20-case smoke set. Paid calls only after an estimate and Surya's OK.
