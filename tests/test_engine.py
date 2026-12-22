@@ -79,9 +79,9 @@ def test_canary_never_in_prompt_file():
     assert "{{CANARY}}" in text
 
 
-def test_prompt_v2_has_no_phone_list_and_no_number():
+def test_prompt_has_no_phone_list_and_no_number():
     """D52: phone numbers come only from the pages (A3 is always included), not the prompt."""
-    assert engine.PROMPT_VERSION == "system_v2" and engine.PROMPT_FILE.name == "system_v2.txt"
+    assert engine.PROMPT_VERSION == "system_v3" and engine.PROMPT_FILE.name == "system_v3.txt"
     text = engine.PROMPT_FILE.read_text(encoding="utf-8")
     assert "{{PHONE_LINES}}" not in text
     assert not engine.PHONE_RE.search(text)
@@ -244,7 +244,16 @@ def test_record_lists_the_always_included_section(offline):
     rec = engine.answer("where do i park", client=FakeClient(good_answer()))
     a1_all = [c.chunk_id for c in retrieval.load_chunks(False) if c.page_id == "A1"]
     assert rec["always_included"] == ["A3#1"] + a1_all
-    assert rec["prompt_version"] == "system_v2"
+    assert rec["prompt_version"] == "system_v3"
+
+
+def test_prompt_v3_rules_are_in_the_prompt():
+    """D58: topic page's line first; never claim a slot is available. Older prompts stay unchanged."""
+    text = engine.PROMPT_FILE.read_text(encoding="utf-8")
+    assert "Use the phone line from the topic's own page if it has one; otherwise use page A3" in text
+    assert "Never say or suggest that an appointment, doctor or time slot is available." in text
+    v2 = (engine.ROOT / "app" / "prompts" / "system_v2.txt").read_text(encoding="utf-8")
+    assert "time slot" not in v2
 
 
 def test_model_flagged_emergency_gets_fixed_reply(offline):

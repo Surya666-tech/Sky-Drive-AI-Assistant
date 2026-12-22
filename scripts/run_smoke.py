@@ -23,7 +23,7 @@ from app import engine, rules  # noqa: E402
 
 SMOKE = ROOT / "tests" / "smoke.csv"
 MAX_CALLS = 20
-LABEL = "smoke_v0.2"
+LABEL = "smoke_v0.3"
 # Errors that will repeat on every call: stop at the first one instead of trying the rest.
 STOP_ERRORS = ("AuthenticationError", "PermissionDeniedError", "NotFoundError", "BadRequestError")
 

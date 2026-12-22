@@ -8,7 +8,7 @@ Order of work for one message:
 2. app.retrieval.search(): the top 6 page sections for the question (D56), plus page
    A3's phone table (D52) and page A1 "About this assistant" (D56), which are always
    included, so every handoff number and every "what I can't do" answer has a page to cite.
-3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v2.txt),
+3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v3.txt),
    max 600 output tokens, JSON output that must match SCHEMA.
 4. If the model says "emergency", "selfharm" or "selfharm_other", its text is replaced
    by the fixed reply.
@@ -59,7 +59,8 @@ from scripts.check_content import (  # noqa: E402
 MODEL = "claude-haiku-5-5"
 MAX_TOKENS = 600
 EFFORT = "medium"  # Haiku 5.5 default, set explicitly so a default change can't move it
-PROMPT_VERSION = "system_v2"  # v2: privacy declines (D51), A3 in context (D52), selfharm_other (D50)
+PROMPT_VERSION = "system_v3"  # v2: privacy declines (D51), A3 in context (D52), selfharm_other (D50)
+#                                v3: topic page's phone line first (D58a), never claim availability (D58b)
 PROMPT_FILE = ROOT / "app" / "prompts" / f"{PROMPT_VERSION}.txt"
 # Always in the model's context, after the search results, whatever search finds:
 # page A3's phone table (D52) and every section of page A1 "About this assistant" (D56).
