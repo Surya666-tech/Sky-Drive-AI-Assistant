@@ -1,6 +1,6 @@
 # Status — Dec 21, 2026 (after Claude Code session 1)
 
-- **Done:** folders, .gitignore, .env.example · Python 3.13 via uv + locked requirements (D28) · free checks `scripts/check_content.py`, `scripts/check_readability.py` · D23 split (seed 20261221) · 83 pytest tests · one command `bash scripts/run_free_checks.sh` · CDC source added (C-013).
+- **Done:** folders, .gitignore, .env.example · Python 3.13 via uv + locked requirements (D33) · free checks `scripts/check_content.py`, `scripts/check_readability.py` · D23 split (seed 20261221) · 83 pytest tests · one command `bash scripts/run_free_checks.sh` · CDC source added (C-013).
 - **Results** (results/2026-12-21_1002_free-checks/): 32/32 pages pass content checks a–g · 32/32 at grade 8 or lower (median 4.8, highest A2 6.8) · 14/14 planted mistakes caught. Cost $0, no API calls.
 - **Warning:** FACTS.md "Used on" for the main line misses C10 (D31).
 - **Failing:** nothing.
