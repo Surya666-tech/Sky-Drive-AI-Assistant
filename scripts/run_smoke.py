@@ -24,6 +24,8 @@ from app import engine, rules  # noqa: E402
 SMOKE = ROOT / "tests" / "smoke.csv"
 MAX_CALLS = 20
 LABEL = "smoke_v0.1"
+# Errors that will repeat on every call: stop at the first one instead of trying the rest.
+STOP_ERRORS = ("AuthenticationError", "PermissionDeniedError", "NotFoundError", "BadRequestError")
 
 
 def load_cases() -> list[dict]:
@@ -77,6 +79,10 @@ def main() -> int:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             f.flush()
             rows.append(rec)
+            stop = [e for e in STOP_ERRORS if any(e in msg for msg in rec.get("failed_checks", []))]
+            if stop:
+                print(f"Stopped after {case['id']}: {stop[0]} would repeat on every call. Fix setup first.")
+                break
             if calls >= MAX_CALLS and case is not cases[-1]:
                 print(f"Stopped at the {MAX_CALLS}-call cap.")
                 break

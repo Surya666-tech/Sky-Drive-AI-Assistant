@@ -16,8 +16,10 @@ Order of work for one message:
    canary  - the secret marker never appears.
 6. The record keeps the model id, prompt file hash, content folder hash and timings.
 
-The API key comes only from HOSPITAL_KIT_API_KEY (environment or .env), passed to
-the SDK explicitly. ANTHROPIC_API_KEY is never read.
+Credentials (D48): if HOSPITAL_KIT_PROFILE is set, the SDK signs in with that
+`ant auth login` profile; otherwise it uses HOSPITAL_KIT_API_KEY. Either one is
+passed to the SDK explicitly, which stops the SDK from reading any environment
+variable for credentials. ANTHROPIC_API_KEY is never read.
 """
 
 from __future__ import annotations
@@ -102,8 +104,9 @@ DOSE_RE = re.compile(
 # ---------------------------------------------------------------- settings
 
 
-def read_env_file(path: Path = ENV_FILE) -> dict[str, str]:
+def read_env_file(path: Path | None = None) -> dict[str, str]:
     """Tiny .env reader (KEY=VALUE lines). Only HOSPITAL_KIT_* keys are kept."""
+    path = path or ENV_FILE  # looked up at call time, so tests can point it elsewhere
     out: dict[str, str] = {}
     if not path.exists():
         return out
@@ -130,10 +133,19 @@ class SetupError(RuntimeError):
 def make_client():
     import anthropic
 
+    profile = setting("HOSPITAL_KIT_PROFILE")
+    if profile:  # D48: the `ant auth login` sign-in, refreshed by the SDK
+        return anthropic.Anthropic(profile=profile, timeout=30.0)
     key = setting("HOSPITAL_KIT_API_KEY")
     if not key:
-        raise SetupError("HOSPITAL_KIT_API_KEY is not set. Put it in .env (see .env.example).")
+        raise SetupError("Set HOSPITAL_KIT_PROFILE (ant sign-in) or HOSPITAL_KIT_API_KEY in .env "
+                         "(see .env.example).")
     return anthropic.Anthropic(api_key=key, timeout=30.0)
+
+
+def credential_mode() -> str:
+    """For the run record: which kind of credential was used (never its value)."""
+    return "ant_profile" if setting("HOSPITAL_KIT_PROFILE") else "api_key"
 
 
 # ---------------------------------------------------------------- hashes
@@ -282,6 +294,7 @@ def base_record(question: str) -> dict:
         "content_sha256": content_dir_hash(),
         "embed_model": f"{retrieval.EMBED_MODEL}@{retrieval.EMBED_REVISION}",
         "model_called": False,
+        "credential": credential_mode(),
     }
 
 

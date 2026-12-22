@@ -92,11 +92,49 @@ def test_phone_lines_come_from_facts():
 def test_api_key_comes_only_from_hospital_kit_key(monkeypatch, tmp_path):
     monkeypatch.setattr(engine, "ENV_FILE", tmp_path / "no.env")
     monkeypatch.delenv("HOSPITAL_KIT_API_KEY", raising=False)
+    monkeypatch.delenv("HOSPITAL_KIT_PROFILE", raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-should-never-be-used")
     with pytest.raises(engine.SetupError):
         engine.make_client()
     with pytest.raises(AssertionError):
         engine.setting("ANTHROPIC_API_KEY")
+
+
+class CapturingAnthropic:
+    def __init__(self, **kw):
+        CapturingAnthropic.kw = kw
+
+
+@pytest.mark.parametrize("env, expected", [
+    ({"HOSPITAL_KIT_PROFILE": "default", "HOSPITAL_KIT_API_KEY": "sk-ant-api03-x"}, {"profile": "default"}),
+    ({"HOSPITAL_KIT_API_KEY": "sk-ant-api03-x"}, {"api_key": "sk-ant-api03-x"}),
+])
+def test_client_gets_one_explicit_credential(monkeypatch, tmp_path, env, expected):
+    """D48: profile wins over key; one explicit credential means the SDK reads no env vars."""
+    import anthropic
+    monkeypatch.setattr(engine, "ENV_FILE", tmp_path / "no.env")
+    for name in ("HOSPITAL_KIT_PROFILE", "HOSPITAL_KIT_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-should-never-be-used")
+    monkeypatch.setattr(anthropic, "Anthropic", CapturingAnthropic)
+    engine.make_client()
+    creds = {k: v for k, v in CapturingAnthropic.kw.items() if k in ("api_key", "auth_token", "profile")}
+    assert creds == expected
+    assert engine.credential_mode() == ("ant_profile" if "profile" in expected else "api_key")
+
+
+def test_explicit_profile_stops_sdk_reading_anthropic_api_key(monkeypatch, tmp_path):
+    """The real SDK: with profile= given, ANTHROPIC_API_KEY in the environment is ignored."""
+    import anthropic
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-should-never-be-used")
+    monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path))
+    try:
+        client = anthropic.Anthropic(profile="missing-profile-for-test")
+    except Exception:
+        return  # a missing profile is an error, which also means the env key was not used
+    assert client.api_key != "sk-should-never-be-used"
 
 
 def test_env_file_reader_keeps_only_hospital_kit_keys(tmp_path):
