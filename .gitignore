@@ -12,3 +12,6 @@ __pycache__/
 # macOS and Office clutter
 .DS_Store
 ~$*
+
+# Search index: rebuilt from the pages on demand (app/retrieval.py)
+app/index/

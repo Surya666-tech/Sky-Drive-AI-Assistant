@@ -1,7 +1,12 @@
 # The libraries we chose (session 1). Exact versions, none released in the 14 days before Dec 21, 2026.
 # requirements.txt is generated from this file and pins every dependency. Rebuild it with:
-#   uv pip compile requirements.in --python-version 3.13 --exclude-newer 2026-12-07 -o requirements.txt
+#   uv pip compile requirements.in --python-version 3.13 --exclude-newer 2026-12-08 -o requirements.txt
+# (session 1 used --exclude-newer 2026-12-07; existing pins are kept)
 PyYAML==6.0.4
 textstat==0.7.13
 pandas==3.1.2
 pytest==9.2.0
+# Session 2 (Dec 22, 2026), none released in the 14 days before Dec 22:
+anthropic==2.18.0
+sentence-transformers==6.3.0
+numpy==2.5.5

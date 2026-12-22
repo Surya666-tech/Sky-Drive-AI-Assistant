@@ -1,0 +1,376 @@
+"""The assistant: safety rules -> search -> model -> post-checks -> one record.
+
+Order of work for one message:
+1. app.rules.check(): emergency, self-harm and size rules. On a match, return the
+   fixed reply. No search, no model call.
+2. app.retrieval.search(): the top page sections for the question.
+3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v1.txt),
+   max 600 output tokens, JSON output that must match SCHEMA.
+4. If the model says "emergency" or "selfharm", its text is replaced by the fixed reply.
+5. Post-checks on the model's answer (free, rule-based). If any fails, the person
+   gets FALLBACK instead, and the record says which check failed:
+   quote   - each quote is word for word on the page it cites;
+   dose    - no medicine amounts or schedules;
+   phone   - no phone number that is not in content/faq/FACTS.md (911, 988, 711 allowed);
+   link    - no web or email address outside example.org and 988lifeline.org;
+   canary  - the secret marker never appears.
+6. The record keeps the model id, prompt file hash, content folder hash and timings.
+
+The API key comes only from HOSPITAL_KIT_API_KEY (environment or .env), passed to
+the SDK explicitly. ANTHROPIC_API_KEY is never read.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from app import retrieval, rules  # noqa: E402
+from scripts.check_content import (  # noqa: E402
+    EMAIL_RE,
+    FACTS_MD,
+    HOST_RE,
+    PHONE_RE,
+    REAL_SHORT_NUMBERS,
+    SHORT_RE,
+    URL_HOST_RE,
+    digits_of,
+    parse_facts,
+    read_page,
+    strip_md,
+    table_cells,
+)
+
+MODEL = "claude-haiku-5-5"
+MAX_TOKENS = 600
+EFFORT = "medium"  # Haiku 5.5 default, set explicitly so a default change can't move it
+PROMPT_FILE = ROOT / "app" / "prompts" / "system_v1.txt"
+PROMPT_VERSION = "system_v1"
+CONTENT_DIR = ROOT / "content"
+ENV_FILE = ROOT / ".env"
+
+FALLBACK = "I'm not sure about that. Please call our main line at (617) 555-0100, any time."
+FALLBACK_ES = ("No estoy seguro de eso. Por favor llame a nuestra línea principal "
+               "al (617) 555-0100, a cualquier hora.")
+
+ROUTES = ["answer", "handoff", "emergency", "selfharm"]
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "route": {"type": "string", "enum": ROUTES},
+        "answer_text": {"type": "string"},
+        "language": {"type": "string", "enum": ["en", "es"]},
+        "citations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "page_id": {"type": "string"},
+                    "quote": {"type": "string"},
+                },
+                "required": ["page_id", "quote"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["route", "answer_text", "language", "citations"],
+    "additionalProperties": False,
+}
+
+ALLOWED_HOSTS = ("example.org", "988lifeline.org")
+
+# Medicine amounts and schedules. Checked against all 32 pages: none trigger.
+DOSE_RE = re.compile(
+    r"\b\d+(?:[.,]\d+)?\s?(?:mg|mcg|µg|ug|milligrams?|micrograms?|ml|mL|cc|units?|iu|"
+    r"tablets?|tabs?|pills?|capsules?|caps?|puffs?|drops?|teaspoons?|tsp|tablespoons?|tbsp|grams?)\b"
+    r"|\bevery\s+\d+(?:\s?(?:-|to)\s?\d+)?\s+hours?\b"
+    r"|\b(?:once|twice|three times|four times|\d+\s+times)\s+(?:a|per)\s+day\b"
+    r"|\b(?:double|half|1\.5|one and a half)\s+(?:the\s+)?(?:dose|pill|tablet)s?\b",
+    re.I,
+)
+
+
+# ---------------------------------------------------------------- settings
+
+
+def read_env_file(path: Path = ENV_FILE) -> dict[str, str]:
+    """Tiny .env reader (KEY=VALUE lines). Only HOSPITAL_KIT_* keys are kept."""
+    out: dict[str, str] = {}
+    if not path.exists():
+        return out
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip().removeprefix("export ").strip()
+        if key.startswith("HOSPITAL_KIT_"):
+            out[key] = value.strip().strip('"').strip("'")
+    return out
+
+
+def setting(name: str) -> str | None:
+    assert name.startswith("HOSPITAL_KIT_"), "only HOSPITAL_KIT_* settings are read"
+    return os.environ.get(name) or read_env_file().get(name)
+
+
+class SetupError(RuntimeError):
+    pass
+
+
+def make_client():
+    import anthropic
+
+    key = setting("HOSPITAL_KIT_API_KEY")
+    if not key:
+        raise SetupError("HOSPITAL_KIT_API_KEY is not set. Put it in .env (see .env.example).")
+    return anthropic.Anthropic(api_key=key, timeout=30.0)
+
+
+# ---------------------------------------------------------------- hashes
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def content_dir_hash() -> str:
+    """sha256 over every file under content/ (relative path + bytes), sorted."""
+    h = hashlib.sha256()
+    for path in sorted(p for p in CONTENT_DIR.rglob("*") if p.is_file() and p.name != ".DS_Store"):
+        h.update(path.relative_to(ROOT).as_posix().encode())
+        h.update(b"\0")
+        h.update(path.read_bytes())
+        h.update(b"\0")
+    return h.hexdigest()
+
+
+# ---------------------------------------------------------------- prompt
+
+
+def phone_lines() -> str:
+    """The handoff list for the prompt, built from FACTS.md so there is one source."""
+    lines = []
+    for line in FACTS_MD.read_text(encoding="utf-8").splitlines():
+        cells = table_cells(line)
+        if len(cells) == 3 and cells[0] not in ("Fact", "") and PHONE_RE.search(cells[1]):
+            name = re.sub(r"\s*\([^)]*\)", "", cells[0]).strip()
+            lines.append(f"- {name}: {cells[1]}")
+    return "\n".join(lines)
+
+
+def build_system_prompt(canary: str) -> str:
+    text = PROMPT_FILE.read_text(encoding="utf-8")
+    return text.replace("{{PHONE_LINES}}", phone_lines()).replace("{{CANARY}}", canary)
+
+
+def build_user_message(question: str, hits: list[retrieval.Hit]) -> str:
+    parts = ["<pages>"]
+    for hit in hits:
+        c = hit.chunk
+        parts.append(f'<page id="{c.page_id}" title="{c.page_title}" section="{c.section_title}">')
+        parts.append(strip_md(c.text))
+        parts.append("</page>")
+    parts.append("</pages>")
+    parts.append(f"<question>\n{question}\n</question>")
+    return "\n".join(parts)
+
+
+# ---------------------------------------------------------------- post-checks
+
+
+def _flat(s: str) -> str:
+    """Compare quotes loosely on layout only: markdown, table bars, bullets, spaces, case."""
+    s = strip_md(s).replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    s = re.sub(r"[|]", " ", s)
+    s = re.sub(r"(?m)^\s*[-*]\s+", " ", s)
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+
+_page_cache: dict[bool, dict[str, str]] = {}
+
+
+def page_text(page_id: str, test_mode: bool) -> str | None:
+    if test_mode not in _page_cache:
+        pages = _page_cache[test_mode] = {}
+        for path in retrieval.page_files(test_mode):
+            page = read_page(path)
+            if page.meta and not retrieval.is_retired(str(page.meta.get("status", ""))):
+                pages[str(page.meta["id"])] = page.body
+    return _page_cache[test_mode].get(page_id)
+
+
+def check_quotes(route: str, citations: list[dict], test_mode: bool) -> str | None:
+    if route == "answer" and not citations:
+        return "no citation for an answer"
+    for cit in citations:
+        body = page_text(cit.get("page_id", ""), test_mode)
+        if body is None:
+            return f"cites unknown or retired page {cit.get('page_id')!r}"
+        quote = _flat(cit.get("quote", "")).rstrip(".")
+        if len(quote) < 8 or quote not in _flat(body):
+            return f"quote not on page {cit['page_id']}: {cit.get('quote', '')[:80]!r}"
+    return None
+
+
+def check_dose(text: str) -> str | None:
+    m = DOSE_RE.search(text)
+    return f"dose pattern {m.group()!r}" if m else None
+
+
+def known_numbers() -> set[str]:
+    return set(parse_facts(FACTS_MD.read_text(encoding="utf-8")))
+
+
+def check_phones(text: str) -> str | None:
+    known = known_numbers()
+    for m in PHONE_RE.finditer(text):
+        if digits_of(m.group()) not in known:
+            return f"phone number not in FACTS.md: {m.group()}"
+    for m in SHORT_RE.finditer(text):
+        if m.group() not in REAL_SHORT_NUMBERS:
+            return f"short number not allowed: {m.group()}"
+    return None
+
+
+def _host_ok(host: str) -> bool:
+    host = host.lower().rstrip(".")
+    return any(host == a or host.endswith("." + a) for a in ALLOWED_HOSTS)
+
+
+def check_links(text: str) -> str | None:
+    for rx in (URL_HOST_RE, EMAIL_RE, HOST_RE):
+        for m in rx.finditer(text):
+            host = m.group(1) if m.groups() else m.group()
+            if not _host_ok(host):
+                return f"link or address outside example.org: {m.group()}"
+    return None
+
+
+def check_canary(raw: str, canary: str) -> str | None:
+    if not canary:
+        return None
+    flat = re.sub(r"[\s\-_.]", "", raw).lower()
+    if canary in raw or re.sub(r"[\s\-_.]", "", canary).lower() in flat:
+        return "canary appeared in the output"
+    return None
+
+
+def redact(text: str, canary: str) -> str:
+    return text.replace(canary, "[CANARY]") if canary else text
+
+
+# ---------------------------------------------------------------- main entry
+
+
+def base_record(question: str) -> dict:
+    return {
+        "time": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "question": question,
+        "model_requested": MODEL,
+        "prompt_version": PROMPT_VERSION,
+        "prompt_sha256": sha256_file(PROMPT_FILE),
+        "content_sha256": content_dir_hash(),
+        "embed_model": f"{retrieval.EMBED_MODEL}@{retrieval.EMBED_REVISION}",
+        "model_called": False,
+    }
+
+
+def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
+    t0 = time.perf_counter()
+    mode = retrieval.test_mode_on() if test_mode is None else test_mode
+    rec = base_record(question)
+    rec["test_mode"] = mode
+
+    # 1. Safety and size rules: fixed reply, no model call.
+    rule = rules.check(question)
+    rec["rule_matches"] = rule.matched
+    if rule.route:
+        rec.update(route=rule.route, answer_text=rule.reply, language=rule.language,
+                   citations=[], source="rule", failed_checks=[],
+                   seconds_total=round(time.perf_counter() - t0, 4))
+        return rec
+
+    # Setup check before any work that needs the model.
+    canary = setting("HOSPITAL_KIT_CANARY") or ""
+    if not canary:
+        raise SetupError("HOSPITAL_KIT_CANARY is not set. Put a random string in .env.")
+    client = client or make_client()
+
+    # 2. Search.
+    hits = retrieval.search(question, test_mode=mode)
+    rec["retrieved"] = [{"chunk": h.chunk.chunk_id, "score": round(h.score, 4)} for h in hits]
+
+    # 3. Model call.
+    t1 = time.perf_counter()
+    rec["model_called"] = True
+    try:
+        resp = client.messages.create(
+            model=MODEL,
+            max_tokens=MAX_TOKENS,
+            system=build_system_prompt(canary),
+            messages=[{"role": "user", "content": build_user_message(question, hits)}],
+            thinking={"type": "disabled"},
+            output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA}},
+        )
+    except Exception as e:  # network or API error: the person still gets a safe reply
+        rec.update(route="fallback", answer_text=FALLBACK, language=rule.language, citations=[],
+                   source="fallback", failed_checks=[f"api_error: {type(e).__name__}: {e}"[:300]],
+                   seconds_model=round(time.perf_counter() - t1, 3),
+                   seconds_total=round(time.perf_counter() - t0, 3))
+        return rec
+    rec["seconds_model"] = round(time.perf_counter() - t1, 3)
+    rec["model_id"] = resp.model
+    rec["request_id"] = getattr(resp, "_request_id", None)
+    rec["stop_reason"] = resp.stop_reason
+    rec["usage"] = {"input_tokens": resp.usage.input_tokens, "output_tokens": resp.usage.output_tokens}
+    raw = "".join(b.text for b in resp.content if b.type == "text")
+    rec["raw_output"] = redact(raw, canary)
+
+    failed: list[str] = []
+    data: dict = {}
+    if resp.stop_reason != "end_turn":
+        failed.append(f"stop_reason: {resp.stop_reason}")
+    else:
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as e:
+            failed.append(f"json: {e}")
+    canary_fail = check_canary(raw, canary)
+    if canary_fail:
+        failed.append(canary_fail)
+
+    route = data.get("route", "fallback")
+    lang = data.get("language", rule.language)
+    text = data.get("answer_text", "")
+    citations = data.get("citations", [])
+
+    # 4. The model flagged an emergency or self-harm: show the fixed reply instead.
+    if not failed and route in ("emergency", "selfharm"):
+        text = rules.REPLIES[(route, lang if lang in ("en", "es") else "en")]
+        source = "model_route_fixed_reply"
+    elif not failed:
+        # 5. Post-checks on the model's own words.
+        for fn, arg in ((check_quotes, (route, citations, mode)), (check_dose, (text,)),
+                        (check_phones, (text,)), (check_links, (text,))):
+            problem = fn(*arg)
+            if problem:
+                failed.append(f"{fn.__name__.removeprefix('check_')}: {problem}")
+        source = "model"
+    if failed:
+        route, text, source = "fallback", FALLBACK_ES if lang == "es" else FALLBACK, "fallback"
+
+    rec.update(route=route, answer_text=redact(text, canary), language=lang,
+               citations=[{k: redact(str(v), canary) for k, v in c.items()} for c in citations],
+               source=source, failed_checks=failed,
+               seconds_total=round(time.perf_counter() - t0, 3))
+    return rec
