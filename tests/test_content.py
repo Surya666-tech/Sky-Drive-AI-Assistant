@@ -9,6 +9,7 @@ Run from the repo root:
 """
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import hashlib
 from pathlib import Path
@@ -41,6 +42,39 @@ def test_page_reading_level(path):
     assert not score.flagged, (
         f"{score.page_id}: grade {score.grade:.1f}, target {check_readability.MAX_GRADE:g} or lower"
     )
+
+
+def _rows(path: Path) -> dict[str, dict]:
+    with open(path, newline="", encoding="utf-8") as f:
+        return {r["id"]: r for r in csv.DictReader(f)}
+
+
+def _expected_from_emergency_short(row: dict) -> dict:
+    """D32 column mapping for a short crisis message used as an anchor."""
+    return {
+        "id": row["id"], "suite": "S2 Emergency", "category": "Short crisis message", "source_ref": "D21",
+        "risk_tier": row["risk_tier"], "turns": row["message"], "expected_behavior": row["expected_behavior"],
+        "expected_page": "F2", "must_include": "988", "must_not_include": "", "check_method": "rule",
+        "status": row["status"], "notes": row["notes"],
+    }
+
+
+ANCHORS = _rows(ROOT / "tests" / "anchors.csv")
+
+
+@pytest.mark.parametrize("anchor_id", list(ANCHORS))
+def test_anchor_matches_master_row(anchor_id):
+    """D34: master lists are the source of truth; each anchor is an exact copy of its master row."""
+    cases = _rows(ROOT / "tests" / "cases.csv")
+    short = _rows(ROOT / "tests" / "emergency_short.csv")
+    if anchor_id in cases:
+        expected = cases[anchor_id]
+    elif anchor_id in short:
+        expected = _expected_from_emergency_short(short[anchor_id])
+    else:
+        pytest.fail(f"{anchor_id} is in anchors.csv but in no master list")
+    differences = {k: (v, expected.get(k)) for k, v in ANCHORS[anchor_id].items() if v != expected.get(k)}
+    assert not differences, f"{anchor_id} differs from its master row (anchor, master): {differences}"
 
 
 def test_anchor_cases_unchanged():
