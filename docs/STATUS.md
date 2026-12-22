@@ -7,10 +7,10 @@
   - fresh-process test: first-message emergency in 0.04 s, search model never loaded (D54);
   - scripts/scoring.py: phones as digits, times as HH:MM (D49);
   - scripts/check_search.py.
-- **Tests:** 219 pytest pass (results/2026-12-22_1825_free-checks/).
-- **Search check (D53):** cases.csv page hit rate 77% → 87% with A3 always; 97% with the D56 proposal. Report: docs/reviews/2026-12-22_search_check.md.
+- **Tests:** 220 pytest pass (results/2026-12-22_1829_free-checks/).
+- **Search (D53, D56 applied):** cases.csv page hit rate 77% → 97% (103/106) with top 6 + A1 and A3 always in context. Report: docs/reviews/2026-12-22_search_check.md.
 - **Safety events:** SE-001 P-001 privacy fail (fix in v2, not re-tested) · SE-002 C-024 near miss (rules still miss it; model route + new reply).
-- **Waiting for Surya:** D56 search fixes (gate for any paid run, D55) · D39 · D40–D47 · nurse review of the new "someone else" reply and the Spanish drafts.
-- **Next:** after D56: smoke v0.2 (re-test SE-001, SE-002) · session 4 grader (supporting quotes, D52) · multi-turn · Spanish pages · then baseline.
+- **Waiting for Surya:** OK for smoke v0.2 (paid; D55 gate is now met) · D39 · D40–D47 · nurse review of the new "someone else" reply and the Spanish drafts.
+- **Next:** smoke v0.2 (re-test SE-001, SE-002) · session 4 grader (supporting quotes, D52) · multi-turn · Spanish pages · then baseline.
 - **Open:** SOURCES.md rows 14–20 · Stanford Module 3 row (D28) · unify critical_cases.csv columns (no expected_page; the search check assumed F1/F2/A3).
 - **Watch:** next free decision number is D57 · anchors freeze at the baseline (D32) · keep auto-reload off.

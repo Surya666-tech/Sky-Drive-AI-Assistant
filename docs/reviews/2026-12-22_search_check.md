@@ -59,7 +59,7 @@ What these show:
 - **More results per question: helps steadily.** Going from 4 to 6 chunks adds about 3–4 points, and from 4 to 8 about 10 points (current search). Each extra chunk is about 100–170 input tokens, so 2 more chunks cost about $0.00003 per call [assumed: Haiku 5.5 at $0.10 per million input tokens]. The risk is more unrelated text for the model to cite. That is the grader's job in session 4.
 - **A1 always in context: the biggest single gain** (87% to 94% at top 4, on top of A3). It's the same idea as D52: A1 says what the assistant can't do and how chats are kept, so every scope, privacy and security answer has a page to cite. The whole page is 332 words (about 450 tokens).
 
-## Proposal (D56, waiting for Surya)
+## Proposal (D56, approved by Surya Dec 22, 2026; applied)
 
 1. **Always include page A1 in the model's context, as well as A3.** All four sections, about 450 tokens per call.
 2. **Send the top 6 search results instead of 4.**
@@ -67,8 +67,8 @@ What these show:
 4. **Leave F1 to the rules and the model's routing.** Don't put F1 in every call: it may push the model toward false alarms, and that can only be measured in a paid run.
 
 With 1 and 2: **cases.csv 97% (103/106) at page level**.
-- What's left to miss: G-033, G-047 and G-050, three fact questions.
+- What's left to miss: P-002 (wants C6), S-027 (wants C7) and G-050 (wants D2). *Corrected Dec 22: an earlier version of this line named G-033, G-047 and G-050, copied from the top-4 list instead of read from the saved results. Confirmed through the app's own code after D56 was applied: 103/106.*
 - This adds about 750 input tokens per call, which is under $0.0001 per call [assumed].
 - Caveat: these are settings measured over the whole dev set, not fixes for single cases. But they were chosen after seeing the dev set, so the hold-out run is the real test (D23).
 
-No paid run until you approve (D55).
+Applied after approval: app/retrieval.py TOP_K = 6; app/engine.py ALWAYS_INCLUDED = A3 phone table + all of A1. The model's page block is now about 1,100 tokens (median; max ~1,250) [measured in characters ÷ 4, assumed].

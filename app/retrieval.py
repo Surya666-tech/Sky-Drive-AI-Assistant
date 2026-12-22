@@ -41,7 +41,7 @@ INDEX_DIR = ROOT / "app" / "index"
 
 EMBED_MODEL = "intfloat/multilingual-e5-small"
 EMBED_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"  # 2026-04-02, MIT licence
-TOP_K = 4
+TOP_K = 6  # D56 (was 4): measured 77% -> 81% page hit rate on cases.csv; A1 and A3 are added by the engine
 
 SECTION_RE = re.compile(r"^##(?!#)\s+(.*)$", re.M)
 

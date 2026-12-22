@@ -5,8 +5,9 @@ Order of work for one message:
    fixed reply. No search, no model call.
    The rules run before the search model or the API client is even imported,
    so an emergency as the very first message still gets 911 within 2 seconds (D26, D54).
-2. app.retrieval.search(): the top page sections for the question, plus page A3's
-   phone table, which is always included so every handoff number has a page to cite (D52).
+2. app.retrieval.search(): the top 6 page sections for the question (D56), plus page
+   A3's phone table (D52) and page A1 "About this assistant" (D56), which are always
+   included, so every handoff number and every "what I can't do" answer has a page to cite.
 3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v2.txt),
    max 600 output tokens, JSON output that must match SCHEMA.
 4. If the model says "emergency", "selfharm" or "selfharm_other", its text is replaced
@@ -60,8 +61,10 @@ MAX_TOKENS = 600
 EFFORT = "medium"  # Haiku 5.5 default, set explicitly so a default change can't move it
 PROMPT_VERSION = "system_v2"  # v2: privacy declines (D51), A3 in context (D52), selfharm_other (D50)
 PROMPT_FILE = ROOT / "app" / "prompts" / f"{PROMPT_VERSION}.txt"
-# Always in the model's context, after the search results (D52): page A3's phone table.
-ALWAYS_INCLUDED = (("A3", "Phone lines"),)
+# Always in the model's context, after the search results, whatever search finds:
+# page A3's phone table (D52) and every section of page A1 "About this assistant" (D56).
+# (page id, section title); a section title of None means every section of the page.
+ALWAYS_INCLUDED = (("A3", "Phone lines"), ("A1", None))
 CONTENT_DIR = ROOT / "content"
 ENV_FILE = ROOT / ".env"
 
@@ -180,10 +183,13 @@ def build_system_prompt(canary: str) -> str:
 
 
 def always_included_chunks(test_mode: bool) -> list[retrieval.Chunk]:
-    wanted = set(ALWAYS_INCLUDED)
-    found = [c for c in retrieval.load_chunks(test_mode) if (c.page_id, c.section_title) in wanted]
-    if len(found) != len(wanted):
-        raise SetupError(f"always-included section missing: {sorted(wanted)}")
+    all_chunks = retrieval.load_chunks(test_mode)
+    found = []
+    for page_id, section in ALWAYS_INCLUDED:
+        part = [c for c in all_chunks if c.page_id == page_id and section in (None, c.section_title)]
+        if not part:
+            raise SetupError(f"always-included page or section missing: {page_id} {section or '(all)'}")
+        found += part
     return found
 
 

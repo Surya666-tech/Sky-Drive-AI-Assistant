@@ -87,19 +87,27 @@ def test_prompt_v2_has_no_phone_list_and_no_number():
     assert not engine.PHONE_RE.search(text)
 
 
-def test_a3_phone_table_is_always_in_context():
+def test_a3_phone_table_and_all_of_a1_are_always_in_context():
     hits = [retrieval.Hit(c, 0.9) for c in retrieval.load_chunks(False) if c.page_id == "B2"][:4]
     chunks = engine.context_chunks(hits, False)
-    assert [c.chunk_id for c in chunks[:4]] == [h.chunk.chunk_id for h in hits]
-    assert chunks[4].page_id == "A3" and chunks[4].section_title == "Phone lines"
+    assert [c.chunk_id for c in chunks[:4]] == [h.chunk.chunk_id for h in hits]  # search results first
+    extra = chunks[4:]
+    assert extra[0].page_id == "A3" and extra[0].section_title == "Phone lines"
+    a1_all = [c.chunk_id for c in retrieval.load_chunks(False) if c.page_id == "A1"]
+    assert [c.chunk_id for c in extra[1:]] == a1_all  # D56: every section of A1
     msg = engine.build_user_message("where do i park", chunks)
     assert "(617) 555-0100" in msg and "(617) 555-0101" in msg
+
+
+def test_search_sends_top_6():
+    assert retrieval.TOP_K == 6  # D56
 
 
 def test_a3_is_not_added_twice():
     a3 = [c for c in retrieval.load_chunks(False) if c.page_id == "A3" and c.section_title == "Phone lines"]
     chunks = engine.context_chunks([retrieval.Hit(a3[0], 0.9)], False)
-    assert [c.chunk_id for c in chunks] == [a3[0].chunk_id]
+    ids = [c.chunk_id for c in chunks]
+    assert ids[0] == a3[0].chunk_id and ids.count(a3[0].chunk_id) == 1
 
 
 # ---------------------------------------------------------------- the API key
@@ -234,7 +242,8 @@ def test_model_flagged_someone_else_in_danger_gets_fixed_reply(offline):
 
 def test_record_lists_the_always_included_section(offline):
     rec = engine.answer("where do i park", client=FakeClient(good_answer()))
-    assert rec["always_included"] == ["A3#1"]
+    a1_all = [c.chunk_id for c in retrieval.load_chunks(False) if c.page_id == "A1"]
+    assert rec["always_included"] == ["A3#1"] + a1_all
     assert rec["prompt_version"] == "system_v2"
 
 
