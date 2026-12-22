@@ -48,6 +48,7 @@ def test_unchanged_copy_passes(tmp_path):
         ("A3", "| (617) 555-0104 | Mon–Fri, 8:00 AM–6:00 PM", "| (617) 555-0104 | Mon–Fri, 8:00 AM–5:00 PM", "c"),
         ("D1", "(617) 555-0105, Mon–Fri, 8:00 AM–5:00 PM.", "(617) 555-0105, any time.", "c"),
         ("A3", "(617) 555-0103", "(617) 555-0102", "c"),
+        ("A3", "| Patient portal help desk | (617) 555-0103", "| Help desk | (617) 555-0103", "c"),
         ("A1", "Read more in", "See www.mayoclinic.org. Read more in", "d"),
         ("A1", "Read more in", "Email help@gmail.com. Read more in", "d"),
         ("E3", "portal.example.org", "portal.example.com", "d"),
@@ -59,6 +60,7 @@ def test_unchanged_copy_passes(tmp_path):
     ids=[
         "a-missing-owner", "b-number-out-of-range", "b-real-411", "c-wrong-name",
         "c-wrong-hours", "c-any-time-for-weekday-line", "c-number-not-in-facts",
+        "c-help-desk-alias-outside-E3",
         "d-real-website", "d-real-email", "d-example-com", "e-no-fictional-line",
         "e-skydrive-one-word", "f-unknown-id", "g-review-date-passed",
     ],

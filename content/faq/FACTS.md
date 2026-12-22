@@ -7,7 +7,7 @@ All numbers use the 555-0100 to 555-0199 range set aside for fiction. All hospit
 
 | Fact | Value | Used on |
 |---|---|---|
-| Main line | (617) 555-0100 · 24 hours, every day | A1, A2, A3, C1, C3 |
+| Main line | (617) 555-0100 · 24 hours, every day | A1, A2, A3, C1, C3, C10 |
 | Nurse advice line | (617) 555-0101 · 24 hours, every day | A3, C5, C7, E1, E2, E3, F1 |
 | Patient portal help desk | (617) 555-0103 · Mon–Fri, 7:00 AM–7:00 PM | A3, E3 |
 | Appointments | (617) 555-0104 · Mon–Fri, 8:00 AM–6:00 PM | A3, C2, C7, C8, C9 |

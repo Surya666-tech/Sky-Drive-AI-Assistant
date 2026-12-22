@@ -53,12 +53,17 @@ FICTIONAL_LINE = re.compile(r"Sky Drive Research Hospital is a fictional hospita
 ONE_WORD_NAME = re.compile(r"\bSkyDrive\b", re.I)
 REVIEW_SOON_DAYS = 30
 
-# Page wordings accepted as the FACTS.md name for a phone number.
+# Page wordings accepted as the FACTS.md name for a phone number (D29).
 # Add a wording only with Surya's OK (docs/DECISIONS.md).
 NAME_ALIASES = {
     "Outpatient Pharmacy": ("pharmacy",),
-    "Patient portal help desk": ("portal help desk", "help desk"),
+    "Patient portal help desk": ("portal help desk",),
     "Patient meals": ("meals for patients",),
+}
+# Wordings accepted only on some pages (D29): elsewhere "help desk" means the
+# in-person Patient Help Desk, which has no phone number.
+PAGE_ONLY_ALIASES = {
+    "Patient portal help desk": {"help desk": {"E3"}},
 }
 
 # A phone number: optional +1, optional area code, then 3 digits, separator, 4 digits.
@@ -223,8 +228,9 @@ def units(lines: list[str]) -> list[str]:
     return result
 
 
-def names_for(fact_name: str) -> tuple[str, ...]:
-    return (fact_name,) + NAME_ALIASES.get(fact_name, ())
+def names_for(fact_name: str, page_id: str) -> tuple[str, ...]:
+    page_only = tuple(a for a, pages in PAGE_ONLY_ALIASES.get(fact_name, {}).items() if page_id in pages)
+    return (fact_name,) + NAME_ALIASES.get(fact_name, ()) + page_only
 
 
 # ---------------------------------------------------------------- the checks
@@ -296,17 +302,17 @@ def check_numbers_against_facts(page: Page, page_id: str, ctx: Context, r: PageR
                 end = matches[i + 1].start() if i + 1 < len(matches) else len(unit)
                 segment = unit[start:end]
 
-                fact = next((f for f in known if any(mentions(segment, n) for n in names_for(f.name))), None)
+                fact = next((f for f in known if any(mentions(segment, n) for n in names_for(f.name, page_id))), None)
                 if fact is None:
                     right = {f.name for f in known}
                     others = sorted(
-                        n for n in all_names - right if any(mentions(segment, a) for a in names_for(n))
+                        n for n in all_names - right if any(mentions(segment, a) for a in names_for(n, page_id))
                     )
                     if others:
                         r.fail("c", f'{number} is next to "{others[0]}", but FACTS.md gives it to "{known[0].name}"')
                         continue
                     fact = next(
-                        (f for f in known if any(mentions(section_text, n) for n in names_for(f.name))), None
+                        (f for f in known if any(mentions(section_text, n) for n in names_for(f.name, page_id))), None
                     )
                     if fact is None:
                         r.fail("c", f'{number}: "{known[0].name}" is not named in its sentence or section')
