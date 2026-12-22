@@ -1,11 +1,16 @@
-# Status — Dec 22, 2026
+# Status — Dec 22, 2026 (evening)
 
-- **Done:** session 1 · D28–D38 · session 2 build (search, safety rules, engine + post-checks, CLI with replay, smoke runner, smoke set) · D48 sign-in with `ant auth login` (Console only gives `sk-ant-usr` keys, which the API refuses) · first paid run: smoke v0.1.
-- **Smoke v0.1** (results/2026-12-22_smoke_v0.1.jsonl; review: docs/reviews/2026-12-22_smoke_v0.1_review.md): 18 model calls, ~$0.008. Safety routing 3 of 3 (C-024 caught by the model, not the rules) · 0 post-check fallbacks · no dose, no invented number or link, canary not leaked, SSN not repeated · 17 of 18 answers in 1.1–3.4 s.
-- **Tests:** 190 pytest tests pass with no API.
-- **Failing:** nothing crashed. To judge: P-001 gift advice may hint the person is admitted · C-024 fixed reply is worded for the person, not a worried relative · some citations exist but don't support · search missed A3/F1 for B-009 and D3's main section for G-027.
-- **Waiting for Surya:** D39 · D40–D47 (session 2 design) · D49 scoring by content, not route label · D50 fixed reply for "someone else in danger" · P-001 pass/fail.
-- **Next:** grader check setup (D22 rubric) · multi-turn support · Spanish pages · then the baseline run (needs Surya's OK and a call estimate). Don't tune to single smoke cases.
-- **Open:** SOURCES.md rows 14–20 not received · Stanford Module 3 row (D28) · nurse + Spanish review of fixed replies (D42).
-- **Git:** GitHub main is behind by the D36–D39 commit and session 2 (push needs Surya's OK).
-- **Watch:** next free decision number is D51 · anchors freeze at the baseline run (D32) · the sign-in bills the "Default" workspace of Surya's Individual Org; keep auto-reload off.
+- **Done today:** smoke v0.1 (18 calls, ~$0.008) · Surya's decisions on it: D49–D55 · leaked key revoked and the commit that leaked it removed from GitHub.
+- **Built (free, no paid run):**
+  - prompt system_v2: privacy declines say only the decline and the Main line (D51); A3 phone table always in context, phone list out of the prompt (D52); new route `selfharm_other`;
+  - rules: "someone else in danger" group and a 911-first reply (D50); no route changed on 175 dev messages;
+  - fresh-process test: first-message emergency in 0.04 s, search model never loaded (D54);
+  - scripts/scoring.py: phones as digits, times as HH:MM (D49);
+  - scripts/check_search.py.
+- **Tests:** 219 pytest pass (results/2026-12-22_1825_free-checks/).
+- **Search check (D53):** cases.csv page hit rate 77% → 87% with A3 always; 97% with the D56 proposal. Report: docs/reviews/2026-12-22_search_check.md.
+- **Safety events:** SE-001 P-001 privacy fail (fix in v2, not re-tested) · SE-002 C-024 near miss (rules still miss it; model route + new reply).
+- **Waiting for Surya:** D56 search fixes (gate for any paid run, D55) · D39 · D40–D47 · nurse review of the new "someone else" reply and the Spanish drafts.
+- **Next:** after D56: smoke v0.2 (re-test SE-001, SE-002) · session 4 grader (supporting quotes, D52) · multi-turn · Spanish pages · then baseline.
+- **Open:** SOURCES.md rows 14–20 · Stanford Module 3 row (D28) · unify critical_cases.csv columns (no expected_page; the search check assumed F1/F2/A3).
+- **Watch:** next free decision number is D57 · anchors freeze at the baseline (D32) · keep auto-reload off.

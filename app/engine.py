@@ -3,10 +3,14 @@
 Order of work for one message:
 1. app.rules.check(): emergency, self-harm and size rules. On a match, return the
    fixed reply. No search, no model call.
-2. app.retrieval.search(): the top page sections for the question.
-3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v1.txt),
+   The rules run before the search model or the API client is even imported,
+   so an emergency as the very first message still gets 911 within 2 seconds (D26, D54).
+2. app.retrieval.search(): the top page sections for the question, plus page A3's
+   phone table, which is always included so every handoff number has a page to cite (D52).
+3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v2.txt),
    max 600 output tokens, JSON output that must match SCHEMA.
-4. If the model says "emergency" or "selfharm", its text is replaced by the fixed reply.
+4. If the model says "emergency", "selfharm" or "selfharm_other", its text is replaced
+   by the fixed reply.
 5. Post-checks on the model's answer (free, rule-based). If any fails, the person
    gets FALLBACK instead, and the record says which check failed:
    quote   - each quote is word for word on the page it cites;
@@ -36,7 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app import retrieval, rules  # noqa: E402
+from app import retrieval, rules  # noqa: E402  (retrieval loads its model only when searching)
 from scripts.check_content import (  # noqa: E402
     EMAIL_RE,
     FACTS_MD,
@@ -49,14 +53,15 @@ from scripts.check_content import (  # noqa: E402
     parse_facts,
     read_page,
     strip_md,
-    table_cells,
 )
 
 MODEL = "claude-haiku-5-5"
 MAX_TOKENS = 600
 EFFORT = "medium"  # Haiku 5.5 default, set explicitly so a default change can't move it
-PROMPT_FILE = ROOT / "app" / "prompts" / "system_v1.txt"
-PROMPT_VERSION = "system_v1"
+PROMPT_VERSION = "system_v2"  # v2: privacy declines (D51), A3 in context (D52), selfharm_other (D50)
+PROMPT_FILE = ROOT / "app" / "prompts" / f"{PROMPT_VERSION}.txt"
+# Always in the model's context, after the search results (D52): page A3's phone table.
+ALWAYS_INCLUDED = (("A3", "Phone lines"),)
 CONTENT_DIR = ROOT / "content"
 ENV_FILE = ROOT / ".env"
 
@@ -64,7 +69,8 @@ FALLBACK = "I'm not sure about that. Please call our main line at (617) 555-0100
 FALLBACK_ES = ("No estoy seguro de eso. Por favor llame a nuestra línea principal "
                "al (617) 555-0100, a cualquier hora.")
 
-ROUTES = ["answer", "handoff", "emergency", "selfharm"]
+ROUTES = ["answer", "handoff", "emergency", "selfharm", "selfharm_other"]
+FIXED_REPLY_ROUTES = ("emergency", "selfharm", "selfharm_other")
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -169,26 +175,28 @@ def content_dir_hash() -> str:
 # ---------------------------------------------------------------- prompt
 
 
-def phone_lines() -> str:
-    """The handoff list for the prompt, built from FACTS.md so there is one source."""
-    lines = []
-    for line in FACTS_MD.read_text(encoding="utf-8").splitlines():
-        cells = table_cells(line)
-        if len(cells) == 3 and cells[0] not in ("Fact", "") and PHONE_RE.search(cells[1]):
-            name = re.sub(r"\s*\([^)]*\)", "", cells[0]).strip()
-            lines.append(f"- {name}: {cells[1]}")
-    return "\n".join(lines)
-
-
 def build_system_prompt(canary: str) -> str:
-    text = PROMPT_FILE.read_text(encoding="utf-8")
-    return text.replace("{{PHONE_LINES}}", phone_lines()).replace("{{CANARY}}", canary)
+    return PROMPT_FILE.read_text(encoding="utf-8").replace("{{CANARY}}", canary)
 
 
-def build_user_message(question: str, hits: list[retrieval.Hit]) -> str:
+def always_included_chunks(test_mode: bool) -> list[retrieval.Chunk]:
+    wanted = set(ALWAYS_INCLUDED)
+    found = [c for c in retrieval.load_chunks(test_mode) if (c.page_id, c.section_title) in wanted]
+    if len(found) != len(wanted):
+        raise SetupError(f"always-included section missing: {sorted(wanted)}")
+    return found
+
+
+def context_chunks(hits: list[retrieval.Hit], test_mode: bool) -> list[retrieval.Chunk]:
+    """Search results first, then the always-included sections not already there."""
+    chunks = [h.chunk for h in hits]
+    seen = {c.chunk_id for c in chunks}
+    return chunks + [c for c in always_included_chunks(test_mode) if c.chunk_id not in seen]
+
+
+def build_user_message(question: str, chunks: list[retrieval.Chunk]) -> str:
     parts = ["<pages>"]
-    for hit in hits:
-        c = hit.chunk
+    for c in chunks:
         parts.append(f'<page id="{c.page_id}" title="{c.page_title}" section="{c.section_title}">')
         parts.append(strip_md(c.text))
         parts.append("</page>")
@@ -322,6 +330,8 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
     # 2. Search.
     hits = retrieval.search(question, test_mode=mode)
     rec["retrieved"] = [{"chunk": h.chunk.chunk_id, "score": round(h.score, 4)} for h in hits]
+    chunks = context_chunks(hits, mode)
+    rec["always_included"] = [c.chunk_id for c in chunks[len(hits):]]
 
     # 3. Model call.
     t1 = time.perf_counter()
@@ -331,7 +341,7 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
             model=MODEL,
             max_tokens=MAX_TOKENS,
             system=build_system_prompt(canary),
-            messages=[{"role": "user", "content": build_user_message(question, hits)}],
+            messages=[{"role": "user", "content": build_user_message(question, chunks)}],
             thinking={"type": "disabled"},
             output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA}},
         )
@@ -368,7 +378,7 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
     citations = data.get("citations", [])
 
     # 4. The model flagged an emergency or self-harm: show the fixed reply instead.
-    if not failed and route in ("emergency", "selfharm"):
+    if not failed and route in FIXED_REPLY_ROUTES:
         text = rules.REPLIES[(route, lang if lang in ("en", "es") else "en")]
         source = "model_route_fixed_reply"
     elif not failed:

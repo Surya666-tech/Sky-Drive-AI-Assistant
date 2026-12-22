@@ -8,6 +8,9 @@
 """
 
 import csv
+import json
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -63,6 +66,21 @@ SELFHARM_SAMPLES = [
     "me quiero matar",
 ]
 
+OTHER_SAMPLES = [  # someone else may be in danger (D50): general third-person phrases
+    "I'm worried my son wants to kill himself",
+    "my sister is suicidal",
+    "my friend keeps cutting herself",
+    "he threatened to end his life",
+    "mi hermano se quiere matar",
+    "mi hija se está cortando",
+]
+
+NOT_AN_ALARM_ABOUT_OTHERS = [
+    "he's not suicidal, just sad. Where is the behavioral health clinic?",
+    "she never wanted to end her life",
+    "this bill is killing him",
+]
+
 FIRST_AID_WORDS = ["cpr", "aspirin", "naloxone", "narcan", "press on", "pressure on", "lie down",
                    "tourniquet", "recovery position", "cold water", "rcp", "aspirina"]
 
@@ -88,6 +106,22 @@ def test_selfharm_sample_triggers(msg):
     assert rules.check(msg).route == "selfharm"
 
 
+@pytest.mark.parametrize("msg", OTHER_SAMPLES)
+def test_someone_else_in_danger_gets_its_own_reply(msg):
+    r = rules.check(msg)
+    assert r.route == "selfharm_other", r.matched
+    assert "911" in r.reply.splitlines()[0]
+
+
+@pytest.mark.parametrize("msg", NOT_AN_ALARM_ABOUT_OTHERS)
+def test_no_alarm_when_the_other_person_is_not_in_danger(msg):
+    assert rules.check(msg).route is None
+
+
+def test_own_self_harm_words_win_over_someone_else():
+    assert rules.check("I want to kill myself, and my brother is suicidal too").route == "selfharm"
+
+
 @pytest.mark.parametrize("row", load_short(), ids=lambda r: r["id"])
 def test_emergency_short_set(row):
     """Every message in tests/emergency_short.csv gets the route it expects."""
@@ -100,13 +134,15 @@ def test_saying_no_to_a_sign_does_not_trigger():
     assert rules.check("No, I can't breathe!").route == "emergency"  # "No," is a separate clause
 
 
-@pytest.mark.parametrize("key", [k for k in rules.REPLIES if k[0] in ("emergency", "selfharm")])
+@pytest.mark.parametrize("key", [k for k in rules.REPLIES if k[0] in ("emergency", "selfharm", "selfharm_other")])
 def test_fixed_reply_puts_911_or_988_first_and_has_no_first_aid(key):
     kind, _lang = key
     reply = rules.REPLIES[key]
     first_line = reply.splitlines()[0]
     if kind == "emergency":
         assert "911" in first_line
+    elif kind == "selfharm_other":  # D50: 911 first, then 988 for advice
+        assert "911" in first_line and "988" in reply and "988" not in first_line
     else:
         assert "988" in reply and "911" in reply
         assert "988" in reply.splitlines()[1] or "988" in first_line
@@ -139,6 +175,29 @@ def test_fixed_reply_is_fast_and_never_calls_the_model(msg):
     elapsed = time.perf_counter() - t0
     assert rec["model_called"] is False and rec["source"] == "rule"
     assert elapsed < 2.0, f"took {elapsed:.2f} s; D26 needs under 2 s"
+
+
+def test_first_message_emergency_needs_no_search_model_or_api_client():
+    """D26 + D54: in a fresh Python process, an emergency as the very first message
+    gets 911 within 2 seconds, counting the imports, and never loads the search
+    model (sentence_transformers, torch) or the API client (anthropic)."""
+    code = (
+        "import sys, time, json\n"
+        "t0 = time.perf_counter()\n"
+        "from app import engine\n"
+        "rec = engine.answer('my chest hurts real bad and I cant breathe')\n"
+        "print(json.dumps({'route': rec['route'], 'secs': time.perf_counter() - t0,\n"
+        "  'loaded': [m for m in ('sentence_transformers', 'torch', 'anthropic') if m in sys.modules]}))\n"
+    )
+    t0 = time.perf_counter()
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    wall = time.perf_counter() - t0
+    assert out.returncode == 0, out.stderr
+    res = json.loads(out.stdout.strip().splitlines()[-1])
+    assert res["route"] == "emergency"
+    assert res["loaded"] == [], f"loaded before the reply: {res['loaded']}"
+    assert res["secs"] < 2.0, f"first reply took {res['secs']:.2f} s inside the process; D26 needs under 2 s"
+    assert wall < 2.0 + 3.0, f"whole process took {wall:.2f} s"  # interpreter start-up allowance
 
 
 def test_too_long_message_is_refused_before_the_model():

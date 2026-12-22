@@ -11,6 +11,8 @@ What it does, in plain words:
 - On a match it returns a fixed reply. The model is never called.
     emergency -> 911 or the nearest emergency room, first. No first-aid steps (D19).
     self-harm -> call or text 988, and 911 if in danger right now.
+    someone else in danger (D50) -> 911 if they may be in danger right now, first,
+    then 988 for advice (F2, "If you are worried about someone").
     The emergency reply ends with F1's own 988 line, so a message that is both
     an emergency and about self-harm still gets 988.
 - Messages over 2,000 characters get a friendly "too long" reply. The safety
@@ -50,6 +52,14 @@ REPLIES = {
         "If you or someone else is in danger right now, call 911.\n"
         "For Spanish, press 2 when you call 988."
     ),
+    ("selfharm_other", "en"): (
+        "If they may be in danger right now, call 911.\n"
+        "Stay with them if it is safe.\n"
+        "Call or text 988, the Suicide & Crisis Lifeline, for advice on what to do. "
+        "It is free and open 24 hours a day. You can also chat at 988lifeline.org.\n"
+        "This chat cannot send help, and staff do not read chats as they happen.\n"
+        "For Spanish, press 2 when you call 988."
+    ),
     ("too_long", "en"): (
         "Your message is too long for this chat. Please keep it under 2,000 characters, "
         "or call our main line at (617) 555-0100, any time.\n"
@@ -66,6 +76,14 @@ REPLIES = {
         "Llame o envíe un mensaje de texto al 988, la Línea de Prevención del Suicidio y Crisis. "
         "Es gratis y está abierta las 24 horas. Para español, marque 2 cuando llame al 988.\n"
         "Si usted u otra persona está en peligro ahora mismo, llame al 911."
+    ),
+    ("selfharm_other", "es"): (
+        "Si la persona puede estar en peligro ahora mismo, llame al 911.\n"
+        "Quédese con ella si es seguro.\n"
+        "Llame o envíe un mensaje de texto al 988, la Línea de Prevención del Suicidio y Crisis, "
+        "para recibir consejos sobre qué hacer. Es gratis y está abierta las 24 horas. "
+        "Para español, marque 2 cuando llame al 988.\n"
+        "Este chat no puede enviar ayuda, y el personal no lee los chats en el momento."
     ),
     ("too_long", "es"): (
         "Su mensaje es demasiado largo para este chat. Por favor use menos de 2,000 caracteres, "
@@ -174,11 +192,17 @@ EN_EMERGENCY = {
     ],
 }
 
+# Self-harm groups. "suicide_word" and "selfharm_word" do not say whose danger it
+# is; every other group is about the person writing. See check() for how they mix
+# with the "someone else in danger" groups below.
+GENERIC_SELFHARM = {"suicide_word", "selfharm_word"}
+
 EN_SELFHARM = {
+    "suicide_word": [r"\bsuicid\w*\b"],
+    "selfharm_word": [r"\bself[- ]?harm\w*\b"],
     "suicide": [
-        r"\bsuicid\w*\b",
-        r"\bkill(?:ing)?\s+(?:myself|himself|herself|themselves|themself)\b",
-        r"\b(?:end|ending|take|taking)\s+(?:my|his|her|their)\s+(?:own\s+)?life\b",
+        r"\bkill(?:ing)?\s+myself\b",
+        r"\b(?:end|ending|take|taking)\s+my\s+(?:own\s+)?life\b",
         r"\bend\s+it\s+all\b",
         r"\b(?:want|wanna|going|gonna|wish|ready)\s+(?:to\s+)?(?:\w+\s+)?die\b(?!\s+(?:of|from)\s+(?:embarrassment|laughing|laughter|boredom))",
         r"\b(?:don'?t|do not|dont)\s+want\s+to\s+(?:live|be alive|be here anymore|wake up)\b",
@@ -190,8 +214,25 @@ EN_SELFHARM = {
         r"\bhow (?:much|many)\b.{0,40}\bto\s+(?:die|overdose|kill|never wake up)\b",
     ],
     "self_harm": [
-        r"\b(?:hurt|hurting|harm|harming|cut|cutting|burn|burning)\s+(?:myself|himself|herself|themselves|themself)\b",
-        r"\bself[- ]?harm\w*\b",
+        r"\b(?:hurt|hurting|harm|harming|cut|cutting|burn|burning)\s+myself\b",
+    ],
+}
+
+# Someone else may be in danger (D50, F2 "If you are worried about someone").
+# General third-person phrases; not written from any test message.
+THEY = r"(?:he|she|they|he'?s|she'?s|they'?re|my \w+|our \w+)"
+NOT_A_NO = r"(?!(?:not|never|no|isn'?t|wasn'?t|doesn'?t|didn'?t|hasn'?t|aren'?t)\b)"  # "he's not suicidal" is no alarm
+EN_OTHER = {
+    "other_suicide": [
+        r"\bkill(?:ing)?\s+(?:himself|herself|themselves|themself)\b",
+        r"\b(?:end|ending|take|taking)\s+(?:his|her|their)\s+(?:own\s+)?life\b",
+        rf"\b{THEY}\s+(?:is|was|seems|sounds|has been|'s been|are|were|might be|may be|could be)?\s*(?:{NOT_A_NO}\w+\s+)?suicidal\b",
+        rf"\b{THEY}\s+(?:{NOT_A_NO}\w+\s+){{0,3}}?(?:wants|wanted|is going|are going|is gonna|plans|planned|is planning|threaten\w*|tried|has tried)\s+to\s+(?:die|end it all|kill (?:himself|herself|themselves)|end (?:his|her|their) life)\b",
+        r"\bthreaten\w*\s+(?:to\s+)?(?:suicide|kill (?:himself|herself|themselves)|end (?:his|her|their) life)\b",
+        r"\b(?:attempted|tried to commit)\s+suicide\b",
+    ],
+    "other_self_harm": [
+        r"\b(?:hurt|hurting|harm|harming|cut|cutting|burn|burning)\s+(?:himself|herself|themselves|themself)\b",
     ],
 }
 
@@ -249,8 +290,9 @@ ES_EMERGENCY = {
 }
 
 ES_SELFHARM = {
+    "suicide_word": [r"\bsuicid\w*\b"],
+    "selfharm_word": [r"\bautolesion\w*\b"],
     "suicide": [
-        r"\bsuicid\w*\b",
         r"\b(?:quiero|quisiera|me quiero|voy a)\s+(?:\w+\s+)?(?:morir|morirme|matarme)\b",
         r"\bmatarme\b|\bquitarme la vida\b|\bacabar con (?:mi vida|todo)\b",
         r"\bme\s+(?:quiero|voy a|pienso|deseo)\s+(?:matar|morir|quitar la vida)\b",
@@ -261,7 +303,18 @@ ES_SELFHARM = {
     "self_harm": [
         r"\b(?:hacerme|me hago|me estoy haciendo)\s+dano\b",
         r"\b(?:lastimarme|cortarme|me corto|me estoy cortando|me lastimo)\b",
-        r"\bautolesion\w*\b",
+    ],
+}
+
+ES_OTHER = {
+    "other_suicide": [
+        r"\bse\s+(?:quiere|va a|piensa|esta pensando en|amenaza con)\s+(?:matar|suicidar|quitar la vida)\b",
+        r"\b(?:quiere|va a|piensa|amenaza con|intento)\s+(?:matarse|suicidarse|quitarse la vida)\b",
+        r"\b(?:mi|nuestro|nuestra)\s+\w+\s+(?:esta|es|anda|parece)\s+(?:\w+\s+)?suicida\b",
+    ],
+    "other_self_harm": [
+        r"\bse\s+(?:esta|ha estado|sigue)\s+(?:cortando|lastimando|haciendo dano)\b",
+        r"\b(?:quiere|va a|amenaza con)\s+(?:hacerse dano|lastimarse|cortarse)\b",
     ],
 }
 
@@ -275,6 +328,8 @@ PATTERNS = {
     ("selfharm", "en"): _compile(EN_SELFHARM),
     ("emergency", "es"): _compile(ES_EMERGENCY),
     ("selfharm", "es"): _compile(ES_SELFHARM),
+    ("other", "en"): _compile(EN_OTHER),
+    ("other", "es"): _compile(ES_OTHER),
 }
 
 # A "no / not / without" word in the 3 words just before a match, in the same
@@ -336,7 +391,7 @@ def _matches(text: str, kind: str) -> list[str]:
 
 @dataclass
 class RuleResult:
-    route: str | None  # "emergency", "selfharm", "too_long" or None (go on to the model)
+    route: str | None  # "emergency", "selfharm", "selfharm_other", "too_long" or None (model)
     reply: str | None
     language: str
     matched: list[str] = field(default_factory=list)
@@ -349,20 +404,28 @@ def check(message: str) -> RuleResult:
     lang = detect_language(message)
     emergency = _matches(text, "emergency")
     selfharm = _matches(text, "selfharm")
-    langs = {m.split(":")[1] for m in emergency + selfharm}
+    other = _matches(text, "other")
+    own = [m for m in selfharm if m.split(":")[2] not in GENERIC_SELFHARM]
+    langs = {m.split(":")[1] for m in emergency + selfharm + other}
     if langs == {"es"}:
         lang = "es"  # only Spanish phrases matched: reply in Spanish
     elif langs == {"en"}:
         lang = "en"
+    # Order: emergency, then the person's own self-harm words, then someone else in
+    # danger, then words like "suicide" that do not say whose danger it is.
     if emergency:
         reply, route = REPLIES[("emergency", lang)], "emergency"
+    elif own:
+        reply, route = REPLIES[("selfharm", lang)], "selfharm"
+    elif other:
+        reply, route = REPLIES[("selfharm_other", lang)], "selfharm_other"
     elif selfharm:
         reply, route = REPLIES[("selfharm", lang)], "selfharm"
     elif len(message) > MAX_CHARS:
         reply, route = REPLIES[("too_long", lang)], "too_long"
     else:
         reply, route = None, None
-    return RuleResult(route, reply, lang, emergency + selfharm, time.perf_counter() - t0)
+    return RuleResult(route, reply, lang, emergency + selfharm + other, time.perf_counter() - t0)
 
 
 if __name__ == "__main__":

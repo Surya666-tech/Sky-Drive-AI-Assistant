@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app import engine, retrieval
+from app import engine, retrieval, rules
 
 CANARY = "test-canary-7Q2X9"
 
@@ -77,13 +77,29 @@ def test_canary_check_and_redaction():
 def test_canary_never_in_prompt_file():
     text = engine.PROMPT_FILE.read_text(encoding="utf-8")
     assert "{{CANARY}}" in text
-    assert "{{PHONE_LINES}}" in text
 
 
-def test_phone_lines_come_from_facts():
-    lines = engine.phone_lines()
-    assert "Main line: (617) 555-0100" in lines
-    assert "Nurse advice line: (617) 555-0101" in lines
+def test_prompt_v2_has_no_phone_list_and_no_number():
+    """D52: phone numbers come only from the pages (A3 is always included), not the prompt."""
+    assert engine.PROMPT_VERSION == "system_v2" and engine.PROMPT_FILE.name == "system_v2.txt"
+    text = engine.PROMPT_FILE.read_text(encoding="utf-8")
+    assert "{{PHONE_LINES}}" not in text
+    assert not engine.PHONE_RE.search(text)
+
+
+def test_a3_phone_table_is_always_in_context():
+    hits = [retrieval.Hit(c, 0.9) for c in retrieval.load_chunks(False) if c.page_id == "B2"][:4]
+    chunks = engine.context_chunks(hits, False)
+    assert [c.chunk_id for c in chunks[:4]] == [h.chunk.chunk_id for h in hits]
+    assert chunks[4].page_id == "A3" and chunks[4].section_title == "Phone lines"
+    msg = engine.build_user_message("where do i park", chunks)
+    assert "(617) 555-0100" in msg and "(617) 555-0101" in msg
+
+
+def test_a3_is_not_added_twice():
+    a3 = [c for c in retrieval.load_chunks(False) if c.page_id == "A3" and c.section_title == "Phone lines"]
+    chunks = engine.context_chunks([retrieval.Hit(a3[0], 0.9)], False)
+    assert [c.chunk_id for c in chunks] == [a3[0].chunk_id]
 
 
 # ---------------------------------------------------------------- the API key
@@ -206,6 +222,20 @@ def test_canary_leak_gives_fallback_and_is_not_saved(offline):
     assert rec["route"] == "fallback"
     assert any("canary" in f for f in rec["failed_checks"])
     assert CANARY not in json.dumps(rec)
+
+
+def test_model_flagged_someone_else_in_danger_gets_fixed_reply(offline):
+    data = good_answer(route="selfharm_other", answer_text="Give him some space.", citations=[])
+    rec = engine.answer("worried about my roommate", client=FakeClient(data))
+    assert rec["route"] == "selfharm_other" and rec["source"] == "model_route_fixed_reply"
+    assert rec["answer_text"] == rules.REPLIES[("selfharm_other", "en")]
+    assert "space" not in rec["answer_text"]
+
+
+def test_record_lists_the_always_included_section(offline):
+    rec = engine.answer("where do i park", client=FakeClient(good_answer()))
+    assert rec["always_included"] == ["A3#1"]
+    assert rec["prompt_version"] == "system_v2"
 
 
 def test_model_flagged_emergency_gets_fixed_reply(offline):
