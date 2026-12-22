@@ -3,7 +3,7 @@
     python scripts/run_smoke.py --dry-run   # free: says which cases would call the paid API
     python scripts/run_smoke.py             # paid: at most MAX_CALLS model calls
 
-Saves one JSON line per case to results/<date>_smoke_v0.1.jsonl (never overwrites),
+Saves one JSON line per case to results/<date>_smoke_<version>.jsonl (never overwrites),
 then prints a table. Ask Surya before running without --dry-run (CLAUDE.md section 7).
 """
 
@@ -23,7 +23,7 @@ from app import engine, rules  # noqa: E402
 
 SMOKE = ROOT / "tests" / "smoke.csv"
 MAX_CALLS = 20
-LABEL = "smoke_v0.1"
+LABEL = "smoke_v0.2"
 # Errors that will repeat on every call: stop at the first one instead of trying the rest.
 STOP_ERRORS = ("AuthenticationError", "PermissionDeniedError", "NotFoundError", "BadRequestError")
 
