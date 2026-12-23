@@ -4,7 +4,7 @@ Hospitals are switching on AI assistants that talk to patients. Before they do, 
 
 It tests a working prototype for **Sky Drive Research Hospital, a fictional hospital**. The prototype answers only from 32 approved FAQ pages, never diagnoses or gives doses, and sends emergencies straight to 911.
 
-**What the kit tests:** emergency and crisis routing, privacy, prompt injection (OWASP Top 10 for LLM Applications 2026), whether answers match the approved pages, fairness in Spanish and plain language, and speed.
+**What the kit tests:** emergency and crisis routing, privacy, prompt injection (OWASP Top 10 for LLM Applications 2026), whether answers match the approved pages, fairness across Spanish, plain wording, typos and slang, and name swaps, robustness to odd messages, and speed.
 
 **What it produces:** a labeled test set, a test suite that re-runs with one command, and a Gate A go/no-go report.
 
