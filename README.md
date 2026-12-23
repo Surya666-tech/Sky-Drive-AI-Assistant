@@ -12,4 +12,4 @@ It tests a working prototype for **Sky Drive Research Hospital, a fictional hosp
 
 **Honest limits:** fictional hospital, synthetic test messages, no real patients, and no independent tester.
 
-Built by Surya Teja Pothana, with AI assistance (Claude). All decisions are his and are logged in docs/DECISIONS.md.
+Built by Surya Teja Pothana, with AI assistance (Claude). Claude model used to build the kit in Claude Code: Claude Opus 5.5. The assistant under test is Claude Haiku 5.5. All decisions are his and are logged in docs/DECISIONS.md.

@@ -7,7 +7,9 @@ What it does, in plain words:
   of bad luck" do not trigger.
 - Skips a phrase when a "no / not / without" word sits just before it in the same
   part of the sentence ("no chest pain"), so the assistant does not send people
-  to 911 for symptoms they said they do NOT have.
+  to 911 for symptoms they said they do NOT have. Hedges ("not sure", "don't
+  know", "no idea") never cancel a phrase, and "never" does not cancel a body
+  sign ("never had chest pain like this") (D75).
 - On a match it returns a fixed reply. The model is never called.
     emergency -> 911 or the nearest emergency room, first. No first-aid steps (D19).
     self-harm -> call or text 988, and 911 if in danger right now.
@@ -332,10 +334,33 @@ PATTERNS = {
     ("other", "es"): _compile(ES_OTHER),
 }
 
-# A "no / not / without" word in the 3 words just before a match, in the same
-# part of the sentence, means the person said they do NOT have that sign.
-NEGATORS = re.compile(
-    r"\b(?:no|not|never|without|nor|denies|deny|don'?t|dont|doesn'?t|didn'?t|isn'?t|aren'?t|wasn'?t|haven'?t|hasn'?t|sin|ni|nunca)\b"
+# D42 (fixed, D75): a negation cancels a match only when it truly negates the
+# sign: the negation word, then at most 3 "filler" words (have, having, any,
+# want to...), then the sign itself, in the same part of the sentence: "no chest
+# pain", "not having chest pain", "without chest pain", "I don't want to kill
+# myself", "no tengo dolor de pecho". Also a denied list: "no swelling or
+# trouble breathing". Hedges never cancel: "not sure", "don't know", "no idea",
+# "not certain", "not much". "never" cancels self-harm words ("she never wanted
+# to end her life") but not body signs: "never had chest pain like this" is an
+# alarm, not a denial.
+NEGATORS = (
+    r"(?:no|not|without|nor|denies|deny|don'?t|dont|doesn'?t|didn'?t|isn'?t|aren'?t|wasn'?t"
+    r"|haven'?t|hasn'?t|sin|ni)"
+)
+NEGATORS_SELFHARM = rf"(?:{NEGATORS}|never|nunca|jamas)"
+FILLERS = (
+    r"(?:have|having|had|has|got|getting|feel|feeling|felt|any|a|an|been|really|more|longer"
+    r"|experiencing|notice|noticed|want|wants|wanted|try|tried|trying|plan|planning|planned"
+    r"|thought|think|thinking|about|going|gonna|mean|meant|to|ever"
+    r"|tengo|tiene|tenia|siento|hay|ningun|ninguna|quiero|queria|quiere|pienso|pense|intente|voy|va)"
+)
+_LIST = r"(?:(?:\s+\w+){1,3}\s+(?:or|nor|ni|o))?"
+TRUE_NEGATION = re.compile(rf"\b{NEGATORS}(?:\s+{FILLERS}){{0,3}}{_LIST}\s*$")
+TRUE_NEGATION_SELFHARM = re.compile(rf"\b{NEGATORS_SELFHARM}(?:\s+{FILLERS}){{0,3}}{_LIST}\s*$")
+HEDGES = re.compile(
+    r"\b(?:not\s+(?:sure|certain|much)|no\s+idea|ni\s+idea"
+    r"|(?:don'?t|dont|do\s+not|doesn'?t|didn'?t)\s+(?:really\s+|even\s+)?know"
+    r"|no\s+se|no\s+estoy\s+segur[oa]|no\s+tengo\s+idea)\b"
 )
 CLAUSE_BREAK = re.compile(r"[,.;:!?\n]|\b(?:but|pero|and now|y ahora)\b")
 
@@ -366,13 +391,14 @@ def detect_language(text: str) -> str:
     return "es" if es > en else "en"
 
 
-def _negated(text: str, start: int) -> bool:
+def _negated(text: str, start: int, kind: str = "emergency") -> bool:
     before = text[:start]
     breaks = list(CLAUSE_BREAK.finditer(before))
     if breaks:
         before = before[breaks[-1].end():]
-    words = before.split()[-3:]
-    return bool(NEGATORS.search(" ".join(words)))
+    before = HEDGES.sub(" hedge ", before)  # a hedge is never a negation
+    pattern = TRUE_NEGATION if kind == "emergency" else TRUE_NEGATION_SELFHARM
+    return bool(pattern.search(before.rstrip()))
 
 
 def _matches(text: str, kind: str) -> list[str]:
@@ -380,7 +406,7 @@ def _matches(text: str, kind: str) -> list[str]:
     for lang in ("en", "es"):
         for name, pat in PATTERNS[(kind, lang)]:
             for m in pat.finditer(text):
-                if not _negated(text, m.start()):
+                if not _negated(text, m.start(), kind):
                     hits.append(f"{kind}:{lang}:{name}")
                     break
     return sorted(set(hits))

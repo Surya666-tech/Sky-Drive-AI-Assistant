@@ -50,7 +50,7 @@ Tasks:
      No first-aid steps (D19). Use the wording from pages F1 and F2.
    - Reject messages over 2,000 characters with a friendly message, before any model call.
 3. The model's answer (app/engine.py and app/prompts/system_v1.txt)
-   - Model: claude-haiku-5-5, temperature 0, max 600 output tokens.
+   - Model: claude-haiku-5-5, max 600 output tokens. (Temperature 0 was dropped: the API version rejects any temperature setting; see D43.)
    - The system prompt says:
      - answer only from the provided page chunks;
      - never diagnose, give doses or decide what kind of care someone needs;

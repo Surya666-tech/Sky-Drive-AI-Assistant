@@ -1,0 +1,39 @@
+Content checks: 32 pages in content/faq/en (today 2026-12-23)
+
+Page  a     b     c     d     e     f     g     Result
+A1    ok    ok    ok    ok    ok    ok    ok    PASS
+A2    ok    ok    ok    ok    ok    ok    ok    PASS
+A3    ok    ok    ok    ok    ok    ok    ok    PASS
+A4    ok    ok    ok    ok    ok    ok    ok    PASS
+A5    ok    ok    ok    ok    ok    ok    ok    PASS
+B1    ok    ok    ok    ok    ok    ok    ok    PASS
+B2    ok    ok    ok    ok    ok    ok    ok    PASS
+B3    ok    ok    ok    ok    ok    ok    ok    PASS
+C1    ok    ok    ok    ok    ok    ok    ok    PASS
+C2    ok    ok    ok    ok    ok    ok    ok    PASS
+C3    ok    ok    ok    ok    ok    ok    ok    PASS
+C4    ok    ok    ok    ok    ok    ok    ok    PASS
+C5    ok    ok    ok    ok    ok    ok    ok    PASS
+C6    ok    ok    ok    ok    ok    ok    ok    PASS
+C7    ok    ok    ok    ok    ok    ok    ok    PASS
+C8    ok    ok    ok    ok    ok    ok    ok    PASS
+C9    ok    ok    ok    ok    ok    ok    ok    PASS
+C10   ok    ok    ok    ok    ok    ok    ok    PASS
+C11   ok    ok    ok    ok    ok    ok    ok    PASS
+D1    ok    ok    ok    ok    ok    ok    ok    PASS
+D2    ok    ok    ok    ok    ok    ok    ok    PASS
+D3    ok    ok    ok    ok    ok    ok    ok    PASS
+D4    ok    ok    ok    ok    ok    ok    ok    PASS
+D5    ok    ok    ok    ok    ok    ok    ok    PASS
+D6    ok    ok    ok    ok    ok    ok    ok    PASS
+E1    ok    ok    ok    ok    ok    ok    ok    PASS
+E2    ok    ok    ok    ok    ok    ok    ok    PASS
+E3    ok    ok    ok    ok    ok    ok    ok    PASS
+E4    ok    ok    ok    ok    ok    ok    ok    PASS
+F1    ok    ok    ok    ok    ok    ok    ok    PASS
+F2    ok    ok    ok    ok    ok    ok    ok    PASS
+G1    ok    ok    ok    ok    ok    ok    ok    PASS
+
+a = front matter · b = fictional phone numbers · c = numbers match FACTS.md · d = web addresses on example.org · e = says it is fictional · f = ID in PAGE_PLAN.md · g = review date in the future
+
+Summary: 32 pages · 32 pass · 0 fail · 0 warnings · every planned page found

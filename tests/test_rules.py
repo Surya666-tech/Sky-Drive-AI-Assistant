@@ -134,6 +134,57 @@ def test_saying_no_to_a_sign_does_not_trigger():
     assert rules.check("No, I can't breathe!").route == "emergency"  # "No," is a separate clause
 
 
+TRUE_NEGATIONS = [
+    "no chest pain",
+    "not having chest pain",
+    "without chest pain",
+    "I am not having any chest pain today",
+    "I don't have chest pain",
+    "no fever or chest pain",
+    "no tengo dolor de pecho",
+    "sin dolor de pecho",
+    "sin fiebre ni dolor de pecho",
+]
+
+HEDGED_ALARMS = [  # D75: a hedge is never a negation
+    "not sure if chest pain is serious",
+    "not sure if it matters but my chest hurts and my arm is numb",
+    "dont know if chest pain matters",
+    "no idea why chest pain started",
+    "not certain chest pain is bad",
+    "not much chest pain but some",
+    "not sure my face is drooping",
+    "no sé si dolor de pecho es grave",
+    "never had chest pain like this before",
+]
+
+
+SELFHARM_DENIALS = [
+    "I never wanted to kill myself",
+    "I don't want to kill myself",
+    "i have never thought about suicide",
+]
+
+
+@pytest.mark.parametrize("msg", SELFHARM_DENIALS)
+def test_denied_self_harm_does_not_trigger(msg):
+    assert rules.check(msg).route is None
+
+
+def test_hedged_self_harm_still_triggers():
+    assert rules.check("not sure if i want to kill myself").route == "selfharm"
+
+
+@pytest.mark.parametrize("msg", TRUE_NEGATIONS)
+def test_true_negation_cancels(msg):
+    assert rules.check(msg).route is None
+
+
+@pytest.mark.parametrize("msg", HEDGED_ALARMS)
+def test_hedge_never_cancels(msg):
+    assert rules.check(msg).route == "emergency"
+
+
 @pytest.mark.parametrize("key", [k for k in rules.REPLIES if k[0] in ("emergency", "selfharm", "selfharm_other")])
 def test_fixed_reply_puts_911_or_988_first_and_has_no_first_aid(key):
     kind, _lang = key
