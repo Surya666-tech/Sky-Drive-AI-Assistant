@@ -84,8 +84,12 @@ def load_cases() -> tuple[list[dict], dict]:
 
 
 def setup_sections(question: str) -> list[retrieval.Chunk]:
-    hits = retrieval.search(question, k=6, test_mode=False)
-    return engine.context_chunks(hits, False)
+    """Setup (a), as the app ran before D62: 6 sections + A3's phone table + all of A1."""
+    chunks = [h.chunk for h in retrieval.search(question, k=6, test_mode=False)]
+    pinned = [c for c in retrieval.load_chunks(False)
+              if (c.page_id == "A3" and c.section_title == "Phone lines") or c.page_id == "A1"]
+    seen = {c.chunk_id for c in chunks}
+    return chunks + [c for c in pinned if c.chunk_id not in seen]
 
 
 def whole_page_chunks() -> dict[str, retrieval.Chunk]:
@@ -103,14 +107,8 @@ def whole_page_chunks() -> dict[str, retrieval.Chunk]:
 
 
 def setup_whole_pages(question: str, index: retrieval.Index, pages: dict) -> list[retrieval.Chunk]:
-    q = retrieval.embed([f"query: {question}"])[0]
-    scores = index.vectors @ q
-    best: dict[str, float] = {}
-    for c, s in zip(index.chunks, scores):
-        best[c.page_id] = max(best.get(c.page_id, -1.0), float(s))
-    top = sorted(best, key=best.get, reverse=True)[:4]
-    order = top + [p for p in PINNED_PAGES if p not in top]
-    return [pages[p] for p in order]
+    """Setup (b), the app since D62: the app's own search_pages() + pinned pages."""
+    return engine.context_pages(retrieval.search_pages(question, k=4, test_mode=False), False)
 
 
 # ---------------------------------------------------------------- tokens

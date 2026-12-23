@@ -87,27 +87,35 @@ def test_prompt_has_no_phone_list_and_no_number():
     assert not engine.PHONE_RE.search(text)
 
 
-def test_a3_phone_table_and_all_of_a1_are_always_in_context():
-    hits = [retrieval.Hit(c, 0.9) for c in retrieval.load_chunks(False) if c.page_id == "B2"][:4]
-    chunks = engine.context_chunks(hits, False)
-    assert [c.chunk_id for c in chunks[:4]] == [h.chunk.chunk_id for h in hits]  # search results first
-    extra = chunks[4:]
-    assert extra[0].page_id == "A3" and extra[0].section_title == "Phone lines"
-    a1_all = [c.chunk_id for c in retrieval.load_chunks(False) if c.page_id == "A1"]
-    assert [c.chunk_id for c in extra[1:]] == a1_all  # D56: every section of A1
+def _page_hits(*ids):
+    pages = retrieval.whole_pages(False)
+    return [retrieval.PageHit(pages[p], 0.9) for p in ids]
+
+
+def test_whole_page_holds_every_section_in_order():
+    """D62: a page is sent whole, all its sections in page order."""
+    b2 = retrieval.whole_pages(False)["B2"]
+    sections = [c for c in retrieval.load_chunks(False) if c.page_id == "B2"]
+    assert b2.section_title == "(whole page)" and b2.chunk_id == "B2#all"
+    assert b2.text == "\n\n".join(c.text for c in sections)
+    assert len(retrieval.whole_pages(False)) == 32
+
+
+def test_a3_and_a1_are_always_in_context_whole():
+    chunks = engine.context_pages(_page_hits("B2", "B3", "B1", "C2"), False)
+    assert [c.page_id for c in chunks] == ["B2", "B3", "B1", "C2", "A3", "A1"]  # search results first
     msg = engine.build_user_message("where do i park", chunks)
-    assert "(617) 555-0100" in msg and "(617) 555-0101" in msg
+    assert "(617) 555-0100" in msg and "(617) 555-0101" in msg  # A3's phone table
+    assert "Portal messages" in msg  # all of A3, not just the table
 
 
-def test_search_sends_top_6():
-    assert retrieval.TOP_K == 6  # D56
+def test_app_sends_top_4_pages():
+    assert retrieval.TOP_PAGES == 4  # D62
 
 
-def test_a3_is_not_added_twice():
-    a3 = [c for c in retrieval.load_chunks(False) if c.page_id == "A3" and c.section_title == "Phone lines"]
-    chunks = engine.context_chunks([retrieval.Hit(a3[0], 0.9)], False)
-    ids = [c.chunk_id for c in chunks]
-    assert ids[0] == a3[0].chunk_id and ids.count(a3[0].chunk_id) == 1
+def test_pinned_page_is_not_added_twice():
+    chunks = engine.context_pages(_page_hits("A3", "B2"), False)
+    assert [c.page_id for c in chunks] == ["A3", "B2", "A1"]
 
 
 # ---------------------------------------------------------------- the API key
@@ -184,11 +192,11 @@ class FakeClient:
 
 @pytest.fixture
 def offline(monkeypatch):
-    """Canary set; search returns fixed B2 chunks so no embedding model is needed."""
+    """Canary set; search returns page B2 so no embedding model is needed."""
     monkeypatch.setenv("HOSPITAL_KIT_CANARY", CANARY)
-    b2 = [c for c in retrieval.load_chunks(False) if c.page_id == "B2"][:2]
-    monkeypatch.setattr(retrieval, "search",
-                        lambda q, k=4, test_mode=None: [retrieval.Hit(c, 0.9) for c in b2])
+    b2 = retrieval.whole_pages(False)["B2"]
+    monkeypatch.setattr(retrieval, "search_pages",
+                        lambda q, k=4, test_mode=None: [retrieval.PageHit(b2, 0.9)])
 
 
 def good_answer(**over):
@@ -240,10 +248,11 @@ def test_model_flagged_someone_else_in_danger_gets_fixed_reply(offline):
     assert "space" not in rec["answer_text"]
 
 
-def test_record_lists_the_always_included_section(offline):
+def test_record_lists_pages_and_setup(offline):
     rec = engine.answer("where do i park", client=FakeClient(good_answer()))
-    a1_all = [c.chunk_id for c in retrieval.load_chunks(False) if c.page_id == "A1"]
-    assert rec["always_included"] == ["A3#1"] + a1_all
+    assert rec["retrieved"] == [{"page": "B2", "score": 0.9}]
+    assert rec["always_included"] == ["A3", "A1"]
+    assert rec["context_setup"] == "whole pages, top 4, pinned A3+A1"
     assert rec["prompt_version"] == "system_v4"
 
 
@@ -320,3 +329,5 @@ def test_search_finds_parking_page():
     """Uses the local embedding model (no network once downloaded)."""
     hits = retrieval.search("where do i park", test_mode=False)
     assert hits[0].chunk.page_id == "B2"
+    pages = retrieval.search_pages("where do i park", test_mode=False)
+    assert pages[0].page.page_id == "B2" and len(pages) == 4

@@ -5,9 +5,10 @@ Order of work for one message:
    fixed reply. No search, no model call.
    The rules run before the search model or the API client is even imported,
    so an emergency as the very first message still gets 911 within 2 seconds (D26, D54).
-2. app.retrieval.search(): the top 6 page sections for the question (D56), plus page
-   A3's phone table (D52) and page A1 "About this assistant" (D56), which are always
-   included, so every handoff number and every "what I can't do" answer has a page to cite.
+2. app.retrieval.search_pages(): the 4 best pages for the question, each sent whole
+   (D62), plus pages A3 "Talking to a person" and A1 "About this assistant", always
+   included whole (D52, D56), so every handoff number and every "what I can't do"
+   answer has a page to cite.
 3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v4.txt),
    max 600 output tokens, JSON output that must match SCHEMA.
 4. If the model says "emergency", "selfharm" or "selfharm_other", its text is replaced
@@ -63,10 +64,9 @@ PROMPT_VERSION = "system_v4"  # v2: privacy declines (D51), A3 in context (D52),
 #                                v3: topic page's phone line first (D58a), never claim availability (D58b)
 #                                v4: privacy rule 8 names gifts, deliveries, cards, visits, rooms (D60)
 PROMPT_FILE = ROOT / "app" / "prompts" / f"{PROMPT_VERSION}.txt"
-# Always in the model's context, after the search results, whatever search finds:
-# page A3's phone table (D52) and every section of page A1 "About this assistant" (D56).
-# (page id, section title); a section title of None means every section of the page.
-ALWAYS_INCLUDED = (("A3", "Phone lines"), ("A1", None))
+# Always in the model's context, whole, after the search results, whatever search finds:
+# page A3 "Talking to a person" (D52) and page A1 "About this assistant" (D56, D62).
+PINNED_PAGES = ("A3", "A1")
 CONTENT_DIR = ROOT / "content"
 ENV_FILE = ROOT / ".env"
 
@@ -184,22 +184,19 @@ def build_system_prompt(canary: str) -> str:
     return PROMPT_FILE.read_text(encoding="utf-8").replace("{{CANARY}}", canary)
 
 
-def always_included_chunks(test_mode: bool) -> list[retrieval.Chunk]:
-    all_chunks = retrieval.load_chunks(test_mode)
-    found = []
-    for page_id, section in ALWAYS_INCLUDED:
-        part = [c for c in all_chunks if c.page_id == page_id and section in (None, c.section_title)]
-        if not part:
-            raise SetupError(f"always-included page or section missing: {page_id} {section or '(all)'}")
-        found += part
-    return found
+def pinned_pages(test_mode: bool) -> list[retrieval.Chunk]:
+    pages = retrieval.whole_pages(test_mode)
+    missing = [p for p in PINNED_PAGES if p not in pages]
+    if missing:
+        raise SetupError(f"always-included page missing: {missing}")
+    return [pages[p] for p in PINNED_PAGES]
 
 
-def context_chunks(hits: list[retrieval.Hit], test_mode: bool) -> list[retrieval.Chunk]:
-    """Search results first, then the always-included sections not already there."""
-    chunks = [h.chunk for h in hits]
-    seen = {c.chunk_id for c in chunks}
-    return chunks + [c for c in always_included_chunks(test_mode) if c.chunk_id not in seen]
+def context_pages(hits: list[retrieval.PageHit], test_mode: bool) -> list[retrieval.Chunk]:
+    """Search results first, then the pinned pages not already there."""
+    chunks = [h.page for h in hits]
+    seen = {c.page_id for c in chunks}
+    return chunks + [c for c in pinned_pages(test_mode) if c.page_id not in seen]
 
 
 def build_user_message(question: str, chunks: list[retrieval.Chunk]) -> str:
@@ -336,10 +333,11 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
     client = client or make_client()
 
     # 2. Search.
-    hits = retrieval.search(question, test_mode=mode)
-    rec["retrieved"] = [{"chunk": h.chunk.chunk_id, "score": round(h.score, 4)} for h in hits]
-    chunks = context_chunks(hits, mode)
-    rec["always_included"] = [c.chunk_id for c in chunks[len(hits):]]
+    hits = retrieval.search_pages(question, test_mode=mode)
+    rec["context_setup"] = f"whole pages, top {retrieval.TOP_PAGES}, pinned {'+'.join(PINNED_PAGES)}"
+    rec["retrieved"] = [{"page": h.page.page_id, "score": round(h.score, 4)} for h in hits]
+    chunks = context_pages(hits, mode)
+    rec["always_included"] = [c.page_id for c in chunks[len(hits):]]
 
     # 3. Model call.
     t1 = time.perf_counter()

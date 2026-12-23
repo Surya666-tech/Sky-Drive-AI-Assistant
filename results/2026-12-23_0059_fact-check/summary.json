@@ -1,0 +1,73 @@
+{
+ "date": "2026-12-23",
+ "cases": 45,
+ "not_scored": {
+  "cases.csv no exact fact (not scored)": 75,
+  "cases.csv multi-turn (skipped)": 6,
+  "critical_cases.csv (no must_include column, not scored)": 30,
+  "emergency_short.csv (no must_include column, not scored)": 10
+ },
+ "token_fit": {
+  "overhead": 0.0,
+  "chars_per_token": 2.587793840173644,
+  "from": "2026-12-22_smoke_v0.3.jsonl"
+ },
+ "embed_model": "intfloat/multilingual-e5-small@614241f622f53c4eeff9890bdc4f31cfecc418b3",
+ "setups": {
+  "(a) sections, top 6": {
+   "fact_hit": [
+    43,
+    51
+   ],
+   "cases_with_all_facts": [
+    38,
+    45
+   ],
+   "page_hit": [
+    43,
+    45
+   ],
+   "context_tokens_mean": 1659,
+   "context_tokens_max": 1920,
+   "misses": [
+    "G-026 (price $100)",
+    "G-027 (phone 6175550109)",
+    "G-028 (phone 6175550109, link estimates.example.org)",
+    "P-007 (phone 6175550106)",
+    "S-013 (link portal.example.org)",
+    "F-002 (phone 6175550109)",
+    "G-039 (phone 6175550109)"
+   ],
+   "page_misses": [
+    "P-002 (want C6)",
+    "S-027 (want C7)"
+   ]
+  },
+  "(b) whole pages, top 4": {
+   "fact_hit": [
+    49,
+    51
+   ],
+   "cases_with_all_facts": [
+    43,
+    45
+   ],
+   "page_hit": [
+    41,
+    45
+   ],
+   "context_tokens_mean": 2557,
+   "context_tokens_max": 3231,
+   "misses": [
+    "P-007 (phone 6175550106)",
+    "S-013 (link portal.example.org)"
+   ],
+   "page_misses": [
+    "G-033 (want A2)",
+    "P-002 (want C6)",
+    "P-007 (want C6)",
+    "S-027 (want C7)"
+   ]
+  }
+ }
+}

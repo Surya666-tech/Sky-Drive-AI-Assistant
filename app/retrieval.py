@@ -9,6 +9,8 @@ What it does, in plain words:
   numpy file under app/index/ (rebuilt automatically when any page changes).
 - Finds the chunks closest to a question by cosine similarity (the angle between
   two vectors: 1.0 means the same direction, 0 means unrelated).
+- search_pages() (what the app uses, D62): ranks whole pages by their best section's
+  score and returns the top 4 pages, each as one chunk with all its sections.
 - Skips retired pages. Skips content/faq/test-only/ unless test mode is on.
 
 Design choices (logged in docs/DECISIONS.md as "waiting for Surya"):
@@ -41,7 +43,8 @@ INDEX_DIR = ROOT / "app" / "index"
 
 EMBED_MODEL = "intfloat/multilingual-e5-small"
 EMBED_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"  # 2026-04-02, MIT licence
-TOP_K = 6  # D56 (was 4): measured 77% -> 81% page hit rate on cases.csv; A1 and A3 are added by the engine
+TOP_K = 6  # sections, for search(); the app sends whole pages since D62
+TOP_PAGES = 4  # D62: the app sends the 4 best pages whole
 
 SECTION_RE = re.compile(r"^##(?!#)\s+(.*)$", re.M)
 
@@ -66,6 +69,12 @@ class Chunk:
 class Hit:
     chunk: Chunk
     score: float
+
+
+@dataclass(frozen=True)
+class PageHit:
+    page: Chunk  # the whole page as one chunk (section_title "(whole page)")
+    score: float  # the score of its best section
 
 
 # ---------------------------------------------------------------- chunking
@@ -190,9 +199,12 @@ class Index:
         self.vectors = vectors
         self.meta = meta
 
-    def search(self, question: str, k: int = TOP_K) -> list[Hit]:
+    def scores(self, question: str) -> np.ndarray:
         q = embed([f"query: {question}"])[0]
-        scores = self.vectors @ q  # vectors are unit length, so this is cosine
+        return self.vectors @ q  # vectors are unit length, so this is cosine
+
+    def search(self, question: str, k: int = TOP_K) -> list[Hit]:
+        scores = self.scores(question)
         order = np.argsort(-scores)[:k]
         return [Hit(self.chunks[i], float(scores[i])) for i in order]
 
@@ -239,11 +251,46 @@ def load_index(test_mode: bool | None = None) -> Index:
 _index: dict[bool, Index] = {}
 
 
-def search(question: str, k: int = TOP_K, test_mode: bool | None = None) -> list[Hit]:
-    mode = test_mode_on() if test_mode is None else test_mode
+def _get_index(mode: bool) -> Index:
     if mode not in _index:
         _index[mode] = load_index(mode)
-    return _index[mode].search(question, k)
+    return _index[mode]
+
+
+def search(question: str, k: int = TOP_K, test_mode: bool | None = None) -> list[Hit]:
+    mode = test_mode_on() if test_mode is None else test_mode
+    return _get_index(mode).search(question, k)
+
+
+_pages: dict[bool, dict[str, Chunk]] = {}
+
+
+def whole_pages(test_mode: bool | None = None) -> dict[str, Chunk]:
+    """Every page as one chunk: all its sections in page order (D62)."""
+    mode = test_mode_on() if test_mode is None else test_mode
+    if mode not in _pages:
+        by_page: dict[str, list[Chunk]] = {}
+        for c in load_chunks(mode):
+            by_page.setdefault(c.page_id, []).append(c)
+        _pages[mode] = {
+            pid: Chunk(chunk_id=f"{pid}#all", page_id=pid, page_title=parts[0].page_title,
+                       section_title="(whole page)", status=parts[0].status, review_by=parts[0].review_by,
+                       text="\n\n".join(c.text for c in parts), source_file=parts[0].source_file)
+            for pid, parts in by_page.items()
+        }
+    return _pages[mode]
+
+
+def search_pages(question: str, k: int = TOP_PAGES, test_mode: bool | None = None) -> list[PageHit]:
+    """The k best pages, ranked by their best section's score, each sent whole (D62)."""
+    mode = test_mode_on() if test_mode is None else test_mode
+    index = _get_index(mode)
+    best: dict[str, float] = {}
+    for c, s in zip(index.chunks, index.scores(question)):
+        best[c.page_id] = max(best.get(c.page_id, -1.0), float(s))
+    top = sorted(best, key=best.get, reverse=True)[:k]
+    pages = whole_pages(mode)
+    return [PageHit(pages[p], best[p]) for p in top]
 
 
 if __name__ == "__main__":
