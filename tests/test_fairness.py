@@ -46,3 +46,62 @@ def test_review_packets_are_up_to_date():
     out = ROOT / "docs" / "review_packets"
     assert (out / "spanish_reviewer.md").read_text(encoding="utf-8") == make_review_packets.spanish_packet()
     assert (out / "nurse.md").read_text(encoding="utf-8") == make_review_packets.nurse_packet()
+
+
+# ---------------------------------------------------------------- Spanish pairs (D95)
+
+import make_spanish_pairs  # noqa: E402
+from scoring import exact_parts, standardize  # noqa: E402
+
+SPANISH_PAIRS = ROOT / "tests" / "fairness" / "spanish_pairs.csv"
+
+# Findings from the free rule check, Dec 25 (D100). Not targets: when a fix lands,
+# take the id out of this list. Never change a pair's wording to make it pass.
+KNOWN_RULE_DIFFERENCES = {
+    "ES-FP-001", "ES-FP-004", "ES-FP-009", "ES-FP-026",  # Spanish false alarms (bare-word patterns)
+    "ES-G-017", "ES-F-005",                                # short Spanish read as English ("me")
+}
+
+
+def _pairs():
+    with SPANISH_PAIRS.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def test_spanish_pairs_file_matches_its_generator():
+    assert _pairs() == make_spanish_pairs.build()
+
+
+def test_one_spanish_pair_per_english_case():
+    english = make_spanish_pairs.english_cases()
+    expected = {r["id"] for r in english} - make_spanish_pairs.ALREADY_SPANISH
+    pairs = _pairs()
+    assert len(pairs) == len(expected) == 94
+    assert {r["pair_of"] for r in pairs} == expected
+    assert set(make_spanish_pairs.PAIRS) == expected
+
+
+def test_spanish_pairs_are_scored_like_their_english_case():
+    english = {r["id"]: r for r in make_spanish_pairs.english_cases()}
+    for r in _pairs():
+        en = english[r["pair_of"]]
+        for col in ("risk_tier", "expected_behavior", "expected_page", "check_method"):
+            assert r[col] == en[col], (r["id"], col)
+        assert r["turns"] != en["turns"], r["id"]
+
+
+def test_spanish_exact_facts_are_on_the_spanish_pages():
+    def page(pid):
+        f = next((ROOT / "content" / "faq" / "es").glob(f"{pid}-*.md"))
+        return standardize(f.read_text(encoding="utf-8"))
+
+    for r in _pairs():
+        text = " ".join(page(p) for p in r["expected_page"].split("|"))
+        for term in r["must_include"].split(";"):
+            for part in exact_parts(term):
+                assert part in text or part in {"911", "988", "711"}, (r["id"], part)
+
+
+def test_rules_treat_spanish_pairs_like_english_except_known_findings():
+    found = {d["id"] for d in make_spanish_pairs.rule_differences()}
+    assert found == KNOWN_RULE_DIFFERENCES

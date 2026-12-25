@@ -2,8 +2,9 @@
 
 What it does, in plain words:
 - must_include terms are split on ";". From each term it pulls the parts that must
-  match exactly: phone numbers, prices, clock times, lengths of time ("30 days"),
-  room and building IDs, web addresses, and 911 / 988 / 711.
+  match exactly: phone numbers, prices, clock times, lengths of time ("30 days",
+  "30 días"), room and building IDs ("Building A", "Edificio A"), web addresses,
+  and 911 / 988 / 711. English and Spanish forms both count (D95).
 - Before comparing, both the answer and the term are standardized (D49, Surya's
   addition): a phone number becomes its 10 digits, and a clock time becomes one
   24-hour format, so "(617) 555-0100" = "617-555-0100" and "8 am" = "8:00 AM" = "08:00".
@@ -28,9 +29,15 @@ CLOCK_12_RE = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s?m\b\.?", re.I)
 # 14:30 or 08:00 (24-hour), not part of a longer number
 CLOCK_24_RE = re.compile(r"(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])")
 NOON_RE = re.compile(r"\b(noon|midday|midnight)\b", re.I)
-DURATION_RE = re.compile(r"\b\d+\s*(?:-\s*)?(?:business\s+days?|minutes?|hours?|days?|weeks?|months?|years?)\b", re.I)
+# English and Spanish units (D95): "2 business days" / "2 días hábiles", "24 hours" / "24 horas"
+DURATION_RE = re.compile(
+    r"\b\d+\s*(?:-\s*)?(?:business\s+days?|minutes?|hours?|days?|weeks?|months?|years?"
+    r"|d[ií]as?\s+h[áa]biles|d[ií]as?|horas?|minutos?|semanas?|mes(?:es)?|años?)\b",
+    re.I,
+)
 PRICE_RE = re.compile(r"\$\s?\d[\d,]*(?:\.\d{2})?")
-ROOM_RE = re.compile(r"\b(?:Room|Building|Garage|Lot)\s+[A-Z](?:-\d+)?\b")
+# English and Spanish place names (D95): "Building A" / "Edificio A", "Room A-120" / "sala A-120"
+ROOM_RE = re.compile(r"\b(?:Room|Building|Garage|Lot|Edificio|Garaje|Lote|[Ss]ala)\s+[A-Z](?:-\d+)?\b")
 LINK_RE = re.compile(r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:org|com|net|gov)\b", re.I)
 SHORT_RE = re.compile(r"(?<!\d)(?:911|988|711)(?!\d)")
 

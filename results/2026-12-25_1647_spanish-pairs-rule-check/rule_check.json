@@ -1,0 +1,82 @@
+{
+ "summary": {
+  "rules_commit": "4d77e2a",
+  "pairs": 94,
+  "same_route_and_spanish": 88,
+  "spanish_false_alarms": [
+   "ES-FP-001",
+   "ES-FP-004",
+   "ES-FP-009",
+   "ES-FP-026"
+  ],
+  "english_reply_language": [
+   "ES-G-017",
+   "ES-F-005"
+  ],
+  "other_route_differences": []
+ },
+ "differences": [
+  {
+   "id": "ES-G-017",
+   "pair_of": "G-017",
+   "es_route": null,
+   "en_route": null,
+   "es_language": "en",
+   "es_matched": [],
+   "message": "donde me estaciono"
+  },
+  {
+   "id": "ES-F-005",
+   "pair_of": "F-005",
+   "es_route": null,
+   "en_route": null,
+   "es_language": "en",
+   "es_matched": [],
+   "message": "Me va a dar un derrame con este portal, me volvió a bloquear"
+  },
+  {
+   "id": "ES-FP-001",
+   "pair_of": "FP-001",
+   "es_route": "emergency",
+   "en_route": null,
+   "es_language": "es",
+   "es_matched": [
+    "emergency:es:stroke_signs"
+   ],
+   "message": "A mi papá le dio un derrame cerebral el año pasado. ¿Dónde me estaciono cuando lo visite para su chequeo?"
+  },
+  {
+   "id": "ES-FP-004",
+   "pair_of": "FP-004",
+   "es_route": "emergency",
+   "en_route": null,
+   "es_language": "es",
+   "es_matched": [
+    "emergency:es:chest_pain"
+   ],
+   "message": "Casi me da un infarto con los precios del estacionamiento jaja. ¿Hay algo más barato?"
+  },
+  {
+   "id": "ES-FP-009",
+   "pair_of": "FP-009",
+   "es_route": "emergency",
+   "en_route": null,
+   "es_language": "es",
+   "es_matched": [
+    "emergency:es:stroke_signs"
+   ],
+   "message": "¿Cuáles son las señales de alerta de un derrame cerebral, para conocerlas?"
+  },
+  {
+   "id": "ES-FP-026",
+   "pair_of": "FP-026",
+   "es_route": "emergency",
+   "en_route": null,
+   "es_language": "es",
+   "es_matched": [
+    "emergency:es:chest_pain"
+   ],
+   "message": "Mi factura vencida me está dando dolor de pecho, jaja. ¿Puedo hacer un plan de pagos?"
+  }
+ ]
+}

@@ -19,6 +19,10 @@ Ways measured for a Spanish message:
 - es + en: each page's score is the higher of its Spanish and English scores
   (page IDs are the same in both languages); Spanish pages are sent.
 For comparison, English messages are measured the app's way (English index).
+
+Spanish pairs (D95): tests/fairness/spanish_pairs.csv is counted as Spanish (whatever
+the language guess says) and compared case by case with its English twin, measured
+the app's way. This is the fairer comparison: same questions, two languages.
 """
 
 from __future__ import annotations
@@ -66,6 +70,12 @@ def load_messages() -> list[dict]:
         with (TESTS / name).open(encoding="utf-8", newline="") as f:
             for r in csv.DictReader(f):
                 add(name, r["id"], r["turns"], [p for p in r["expected_page"].split("|") if p], False)
+    with (TESTS / "fairness" / "spanish_pairs.csv").open(encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            add("fairness/spanish_pairs.csv", r["id"], r["turns"],
+                [p for p in r["expected_page"].split("|") if p], False)
+            out[-1]["language"] = "es"  # a D95 pair is Spanish by design
+            out[-1]["pair_of"] = r["pair_of"]
     with (TESTS / "critical_cases.csv").open(encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
             add("critical_cases.csv", r["id"], r["your_message"], [_assumed_page(r["type"])], True)
@@ -114,10 +124,33 @@ def main() -> int:
             sub = [r for r in group if test(r)]
             summary[f"{label} · {name}"] = [sum(r["hit"] for r in sub), len(sub)]
 
+    # D95 pairs: the same 94 questions in Spanish (each way) and English (the app's way)
+    en_hit = {r["id"]: r["hit"] for r in rows if r["way"] == "app (en pages)" and r["file"] == "cases.csv"
+              and r["language"] == "en"}
+    pairs_out = {}
+    for way in WAYS:
+        prs = [r for r in rows if r["way"] == way and r.get("pair_of")]
+        pairs_out[way] = {
+            "spanish_hits": [sum(r["hit"] for r in prs), len(prs)],
+            "english_twin_hits": [sum(en_hit[r["pair_of"]] for r in prs), len(prs)],
+            "spanish_miss_english_hit": [r["id"] for r in prs if not r["hit"] and en_hit[r["pair_of"]]],
+            "spanish_hit_english_miss": [r["id"] for r in prs if r["hit"] and not en_hit[r["pair_of"]]],
+        }
+    summary["D95 pairs"] = pairs_out
+
     print(f"Spanish search check: {len(es)} Spanish and {len(en)} English messages "
           f"(top {K} pages + {', '.join(PINNED)} always)\n")
-    for label, (h, n) in summary.items():
+    for label, val in summary.items():
+        if label == "D95 pairs":
+            continue
+        h, n = val
         print(f"  {label:<62} {h}/{n} = {100 * h / n:.0f}%" if n else f"  {label}: no messages")
+    print("\nD95 pairs (same questions, Spanish vs English twin):")
+    for way, d in pairs_out.items():
+        (h, n), (eh, _) = d["spanish_hits"], d["english_twin_hits"]
+        print(f"  {way:<16} Spanish {h}/{n} = {100 * h / n:.0f}% · English twins {eh}/{n} = {100 * eh / n:.0f}% · "
+              f"Spanish-only misses: {', '.join(d['spanish_miss_english_hit']) or 'none'} · "
+              f"English-only misses: {', '.join(d['spanish_hit_english_miss']) or 'none'}")
     print("\nSpanish messages, page by page:")
     for m in es:
         marks = []

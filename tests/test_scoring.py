@@ -47,3 +47,16 @@ def test_wrong_number_or_time_is_a_miss():
     res = check_must_include("Call (617) 555-0101 from 9 am to 5 pm.", "(617) 555-0104; 8:00 AM–5:00 PM")
     assert res[0].missing == ["6175550104"]
     assert res[1].missing == ["08:00"]
+
+
+def test_spanish_durations_and_places_are_exact_parts():
+    """D95: Spanish units and place names are checked by string, like English ones."""
+    from scripts.scoring import check_must_include, exact_parts
+    assert exact_parts("2 días hábiles") == ["2 días hábiles"]
+    assert exact_parts("sala A-120; Edificio A") == ["sala a-120", "edificio a"]
+    assert exact_parts("Garaje B") == ["garaje b"] and exact_parts("Lote C") == ["lote c"]
+    assert exact_parts("24 horas") == ["24 horas"] and exact_parts("12 meses") == ["12 meses"]
+    ok = check_must_include("Pídalos 2 días hábiles antes, en la sala A-120.", "2 días hábiles; sala A-120")
+    assert all(r.exact_ok for r in ok)
+    bad = check_must_include("Pídalos 2 días antes.", "2 días hábiles")
+    assert bad[0].missing == ["2 días hábiles"]

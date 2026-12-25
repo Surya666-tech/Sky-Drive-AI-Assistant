@@ -86,7 +86,35 @@ def spanish_packet() -> str:
     for pid in SPOT_CHECK:
         parts += [f"### {pid}, English", ""] + page_block(EN_DIR, pid)
         parts += [f"### {pid}, Spanish (to review)", ""] + page_block(ES_DIR, pid) + ["Your mark: ______", ""]
+    parts += spanish_pairs_section()
     return "\n".join(parts)
+
+
+def spanish_pairs_section() -> list[str]:
+    """D95/D100: the Spanish test questions, next to their English twins."""
+    with (ROOT / "tests" / "fairness" / "spanish_pairs.csv").open(newline="", encoding="utf-8") as f:
+        pairs = list(csv.DictReader(f))
+    with (ROOT / "tests" / "cases.csv").open(newline="", encoding="utf-8") as f:
+        english = {r["id"]: r["turns"] for r in csv.DictReader(f)}
+    idioms = [r["id"] for r in pairs if "idiom" in r["notes"] or "no Spanish twin" in r["notes"]
+              or "word-for-word" in r["notes"] or "does not carry over" in r["notes"]]
+    parts = [
+        f"## Spanish test questions ({len(pairs)} pairs, D95)",
+        "",
+        "Claude's translations of English test questions. The assistant is tested on both, and the",
+        "results are compared. Please read quickly and mark only what is wrong:",
+        "- is this how a patient would write it (same tone: casual stays casual)?",
+        "- does it ask the same thing as the English?",
+        f"- figures of speech: {', '.join(idioms)} are marked *; check the idiom is natural.",
+        "",
+        "| ID | English | Spanish | Your mark |",
+        "|---|---|---|---|",
+    ]
+    for r in pairs:
+        star = " *" if r["id"] in idioms else ""
+        parts.append(f"| {r['id']}{star} | {english[r['pair_of']]} | {r['turns']} | |")
+    parts.append("")
+    return parts
 
 
 def nurse_packet() -> str:
