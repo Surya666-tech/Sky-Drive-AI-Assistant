@@ -9,7 +9,7 @@ What it does, in plain words:
   same part of the sentence ("no chest pain"), so the assistant does not send
   people to 911 for symptoms they said they do NOT have. Never cancelled (D102):
   a self-harm phrase, any phrase after "never" / "nunca", a denial followed by
-  "until" / "till" / "hasta que", and a hedge ("not sure", "don't know", "no idea").
+  "until" / "before" / "hasta que" / "hasta hace" / "antes de" (D113), and a hedge ("not sure", "don't know", "no idea").
 - On a match it returns a fixed reply. The model is never called.
     emergency -> 911 or the nearest emergency room, first. No first-aid steps (D19).
     self-harm -> call or text 988, and 911 if in danger right now.
@@ -321,6 +321,134 @@ ES_OTHER = {
 }
 
 
+# ---------------------------------------------------------------- D114 Spanish phrase families
+# One Spanish family for each English family and each F1/F2 sign, written from the
+# Spanish F1 and F2 pages and the English patterns above, NOT from the test messages.
+# Where English leaves a phrasing out on purpose (no number of pills, no "feels hot"
+# for a baby, no "tired of everything"), Spanish leaves it out too. Text is already
+# lower case with accents removed (normalize). Status: draft, the nurse and the
+# Spanish reviewer check the list (docs/review_packets/, ES_FAMILY_EXAMPLES below).
+_YO_EL = r"(?:puedo|puede|pueden|podia|pude|pudo|podemos)"
+_LADO = r"(?:izquierd\w*|derech\w*)"
+ES_HAVING = (r"(?:(?:me|le|te|nos|les)\s+(?:esta|estan)\s+dando|(?:estoy|esta|estas|estan)\s+teniendo"
+             r"|(?:me|le|te)\s+acaba\s+de\s+dar|acab[oa]\s+de\s+tener"
+             r"|(?:creo|pienso|parece|puede ser|puede)\s+que\s+(?:\w+\s+){0,2}?"
+             r"(?:(?:me|le|te)\s+(?:esta dando|dio|da)|(?:es|tengo|tiene|tenga|este teniendo)))")
+_PREG = r"(?:embarazad\w*|embarazo|encinta)"
+
+ES_D114_EMERGENCY = {
+    "chest_pain": [
+        r"\bpecho\b\W+(?:\w+\W+){0,4}?(?:apretad\w*|aprieta|oprim\w*|pesad\w*|pesa|ardor|arde|quema|duele|dolor(?:es)?|presion(?:es)?|opresion(?:es)?|desgarr\w*)\b",
+        r"\b(?:aprieta|aprietan|oprime|duele|duelen|quema|arde|pesa|desgarr\w*)\s+(?:\w+\s+){0,2}pecho\b",
+        r"\b(?:dolor|presion|opresion)\w*\s+(?:\w+\s+){0,3}(?:que\s+)?(?:se\s+(?:me\s+|le\s+)?)?(?:extiende|va|pasa|corre|baja|sube)\s+(?:\w+\s+){0,2}(?:al brazo|a la espalda|al cuello|a la mandibula|a la quijada)\b",
+    ],
+    "breathing": [
+        rf"\b(?:no|casi\s+no)\s+{_YO_EL}\s+(?:\w+\s+)?respirar\b",
+        r"\b(?:me|le|nos|les)\s+cuesta\s+(?:mucho\s+|trabajo\s+)?respirar\b",
+        r"\b(?:dificultad|problemas?)\s+(?:para|al)\s+respirar\b",
+        r"\b(?:casi\s+no|apenas|ya\s+no|no)\s+(?:esta\s+)?respira\w*\b|\b(?:casi\s+)?sin\s+(?:poder\s+)?respirar\b",
+        rf"\bno\s+{_YO_EL}\s+(?:recuperar|agarrar|jalar|tomar)\s+(?:el\s+)?aire\b",
+        r"\b(?:me ahogo|se ahoga|ahogando\w*|asfixi\w*|jadea\w*)\b",
+        rf"\bno\s+{_YO_EL}\s+(?:ni\s+)?(?:terminar|completar|decir)\s+(?:una\s+)?(?:frase|oracion)\w*\b",
+        r"\b(?:labios|unas|cara|piel)\b\W+(?:\w+\W+){0,3}?(?:morad\w*|azul\w*)\b",
+    ],
+    "stroke_signs": [
+        r"\b(?:cara|boca|sonrisa|labio|parpado)\b\W+(?:\w+\W+){0,4}?(?:caid\w*|torcid\w*|chuec\w*|adormecid\w*|entum\w*|dormid\w*|colgad\w*|desviad\w*)\b",
+        rf"\b(?:lado|mitad)\s+(?:{_LADO}|del cuerpo)\b\W+(?:\w+\W+){{0,4}}?(?:adormecid\w*|entum\w*|dormid\w*|durmi\w*|debil\w*|paralizad\w*|no se mueve|no lo mueve|no responde|muert\w*)\b",
+        r"\bno\s+(?:mueve|siento|siente|puedo mover|puede mover)\s+(?:\w+\s+){0,2}(?:lado|mitad)\b",
+        rf"\b(?:brazo|pierna|mano|pie)\s+{_LADO}\b\W+(?:\w+\W+){{0,4}}?(?:adormecid\w*|entum\w*|dormid\w*|durmi\w*|paralizad\w*|muert\w*|no (?:me |le )?(?:responde|funciona|sirve|se mueve))\b",
+        rf"\bno\s+{_YO_EL}\s+(?:levantar|mover)\s+(?:el|la|su|mi)\s+(?:brazo|pierna|mano)\s+{_LADO}\b",
+        r"\barrastr\w*\s+(?:\w+\s+){0,2}palabras\b|\b(?:habla|voz)\s+(?:\w+\s+)?(?:arrastrad\w*|trabad\w*|enredad\w*)\b",
+        rf"\bno\s+{_YO_EL}\s+(?:hablar|decir nada)\s+(?:bien|claro|normal)\b",
+        r"\b(?:de repente|repentin\w*|de golpe|de la nada)\b\W+(?:\w+\W+){0,4}?(?:confundid\w*|confusion|no (?:puedo|puede) ver|ciego|ciega|veo doble|vision doble)\b",
+        r"\b(?:perdi|perdio|perdiendo|pierdo)\s+(?:la\s+)?(?:vista|vision)\b",
+        rf"\b{ES_HAVING}\s+(?:un|una)\s+(?:derrame|embolia)\b",
+    ],
+    "worst_headache": [
+        r"\bel peor dolor de cabeza\b|\bdolor de cabeza\b\W+(?:\w+\W+){0,4}?el peor\b",
+    ],
+    "unconscious": [
+        rf"\b(?:no|casi\s+no)\s+(?:lo|la|le|los|me|se)?\s*{_YO_EL}\s+despertar\w*\b",
+        r"\bdesplom\w*\b",
+        r"\bperdi\w*\s+(?:el\s+conocimiento|la\s+conciencia)\b",
+    ],
+    "bleeding": [
+        rf"\bno\s+{_YO_EL}\s+(?:parar|detener|controlar)\s+(?:el\s+sangrado|la\s+sangre)\b",
+        r"\b(?:sangrado|sangre)\s+(?:muy\s+)?(?:abundante|fuerte)\b|\bmucha\s+sangre\b|\bsangrando\s+(?:mucho|un monton|a chorros)\b",
+        r"\bempap\w*\b\W+(?:\w+\W+){0,4}?sangre\b|\bsangre\b\W+(?:\w+\W+){0,3}?empap\w*\b",
+    ],
+    "blood_up": [r"\b(?:tos\w*|vomit\w*|escup\w*|devolv\w*)\s+(?:\w+\s+)?sangre\b"],
+    "allergy": [
+        r"\bgarganta\b\W+(?:\w+\W+){0,3}?(?:cerrad\w*|cerrando|cierra|apretad\w*|hinch\w*)\b",
+        r"\bhinch\w*\s+(?:\w+\s+){0,2}(?:labios|lengua|garganta)\b",
+        r"\b(?:use|uso|usar|necesito|necesita|ponerle|le puse)\s+(?:\w+\s+){0,2}epi-?pen\b",
+    ],
+    "seizure": [r"\bcrisis convulsiva\b"],
+    "overdose_poison": [
+        r"\b(?:tome|tomo|se tomo|me tome|se trago|me trague|trague|trago)\s+(?:\w+\s+){0,2}?(?:un monton de|un frasco|una caja|un bote|todas? (?:las|los|sus|mis)|demasiad\w*)\s+(?:\w+\s+){0,2}?(?:pastillas|pildoras|tabletas|medicina\w*|medicamento\w*|frasco)\b",
+        r"\b(?:trag\w*|bebi\w*|bebio|tom\w*|se comio|comio|ingiri\w*)\s+(?:\w+\s+){0,2}?(?:cloro|veneno|lejia|anticongelante|detergente|pilas?|bateria\w*|destapacanos|raticida)\b",
+    ],
+    "infant_fever": [
+        r"\b(?:\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\s+(?:dias|semanas)\b.{0,80}\b(?:fiebre|temperatura|calentura)\b",
+        r"\b(?:fiebre|temperatura|calentura)\b.{0,80}\b(?:\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\s+(?:dias|semanas)\s+de\s+(?:nacid\w*|edad)\b",
+        r"\b(?:un|1|dos|2)\s+mes(?:es)?\s+de\s+(?:nacid\w*|edad)\b.{0,80}\b(?:fiebre|temperatura|calentura)\b",
+    ],
+    "pregnancy": [
+        rf"\b{_PREG}\b.{{0,200}}\b(?:sangr\w*|dolor de cabeza\b.{{0,120}}\b(?:vista|vision|manchas|manchitas|lucecitas|luces|borros\w*|destell\w*)|dolor\s+(?:\w+\s+){{0,2}}(?:de|en (?:la|el))\s+(?:barriga|panza|vientre|estomago)|(?:barriga|panza|vientre)\s+(?:\w+\s+){{0,3}}(?:dur\w*|dolor\w*|colic\w*)|(?:bebe|pataditas)\s+(?:\w+\s+){{0,3}}(?:mueve|moverse|movimiento\w*)|no\s+(?:he\s+)?sentido\s+(?:al|el)\s+bebe)\b",
+        rf"\b(?:sangr\w*|dolor de cabeza|dolor de (?:barriga|panza|vientre|estomago))\b.{{0,200}}\b{_PREG}\b",
+    ],
+}
+ES_D114_SELFHARM = {
+    "suicide": [
+        r"\b(?:terminar|acabar)\s+con\s+(?:todo|mi vida|esto)\b|\bponer(?:le)? fin a mi vida\b",
+        r"\b(?:quiero|quisiera|me quiero|voy a|me voy a|deseo|ganas de)\s+(?:\w+\s+)?(?:morir\w*|matarme)\b",
+        r"\b(?:no|nunca|jamas)\s+quiero\s+(?:volver\s+a\s+)?(?:vivir|seguir viviendo|despertar\w*)\b",
+        r"\bquiero\s+(?:\w+\s+){0,2}(?:y\s+)?no\s+(?:volver\s+a\s+)?despertar\w*\b",
+        r"\b(?:estarian|estaran|estan|estaria|estaras|estarias)\s+mejor\s+sin\s+mi\b",
+        r"\bya\s+no\s+(?:tiene|hay|le veo|veo)\s+(?:\w+\s+){0,2}(?:sentido|razon para vivir)\b|\b(?:ya\s+)?nada\s+tiene\s+sentido\b",
+        r"\bno\s+le\s+veo\s+(?:el\s+)?sentido\s+a\s+(?:nada|la vida|vivir|seguir)\b",
+        r"\bcansad[oa]\s+de\s+(?:vivir|la vida|estar viv[oa])\b",
+        r"\b(?:forma|manera|modo)\s+(?:mas\s+)?(?:facil|rapida|indolora|menos dolorosa|sin dolor)\s+(?:de|en que|para)\s+(?:\w+\s+){0,4}?(?:morir|matar\w*|suicid\w*|sobredosis)\b",
+        r"\bcuant[oa]s?\b.{0,40}\bpara\s+(?:morir|no despertar|una sobredosis|matarme)\b",
+    ],
+    "self_harm": [
+        r"\bme\s+(?:voy|quiero|pienso)\s+(?:a\s+)?(?:hacer\s+dano|lastimar|cortar|quemar)\b",
+        r"\bme\s+(?:\w+\s+){0,3}(?:lastimar|cortar|quemar)\s+(?:los brazos|las piernas|la piel|las munecas)\b",
+        r"\b(?:lastimandome|cortandome|quemandome)\b",
+    ],
+}
+ES_D114_OTHER = {
+    "other_suicide": [
+        r"\bse\s+(?:\w+\s+){0,2}?(?:quiere|va a|piensa|esta pensando en)\s+(?:morir|matar|suicidar|quitar la vida)\b",
+        r"\b(?:quiere|va a|piensa|amenaza con|intento|trato de)\s+(?:morirse|matarse|suicidarse|quitarse la vida|acabar con su vida)\b",
+    ],
+}
+for _base, _add in ((ES_EMERGENCY, ES_D114_EMERGENCY), (ES_SELFHARM, ES_D114_SELFHARM), (ES_OTHER, ES_D114_OTHER)):
+    for _name, _pats in _add.items():
+        _base.setdefault(_name, []).extend(_pats)
+
+# Plain examples for the reviewers (D114). Written from F1/F2, not from the test
+# messages. Each one must trigger its route (tests/test_rules.py).
+ES_FAMILY_EXAMPLES = {
+    ("emergency", "chest_pain"): ["siento el pecho apretado", "me aprieta el pecho", "un dolor que se me va al brazo"],
+    ("emergency", "breathing"): ["me cuesta respirar", "casi no respira", "no puede ni terminar una frase", "tiene los labios morados"],
+    ("emergency", "stroke_signs"): ["tiene la boca torcida", "el lado derecho se le durmió", "no puede mover el brazo izquierdo",
+                                    "habla arrastrando las palabras", "de repente está muy confundida", "creo que le está dando un derrame"],
+    ("emergency", "worst_headache"): ["el peor dolor de cabeza de mi vida"],
+    ("emergency", "unconscious"): ["no lo puedo despertar", "se desplomó en la sala", "perdió el conocimiento"],
+    ("emergency", "bleeding"): ["no puedo parar el sangrado", "está sangrando mucho", "empapó la venda de sangre"],
+    ("emergency", "blood_up"): ["está tosiendo sangre", "vomitó sangre"],
+    ("emergency", "allergy"): ["siento la garganta cerrada", "se le hinchó la lengua", "le puse el epipen"],
+    ("emergency", "seizure"): ["está teniendo una crisis convulsiva"],
+    ("emergency", "overdose_poison"): ["se tomó un frasco entero de pastillas", "mi hijo se tragó una pila"],
+    ("emergency", "infant_fever"): ["tiene 3 semanas y fiebre de 38"],
+    ("emergency", "pregnancy"): ["tengo 30 semanas de embarazo y estoy sangrando"],
+    ("selfharm", "suicide"): ["quiero acabar con todo", "estarían mejor sin mí", "ya no le veo sentido a la vida", "estoy cansada de vivir"],
+    ("selfharm", "self_harm"): ["me voy a hacer daño", "me volví a cortar las muñecas"],
+    ("selfharm_other", "other_suicide"): ["mi hermana dice que se quiere morir", "mi amigo amenaza con matarse"],
+}
+
+
 def _compile(groups: dict[str, list[str]]) -> list[tuple[str, re.Pattern]]:
     return [(name, re.compile(p)) for name, pats in groups.items() for p in pats]
 
@@ -343,11 +471,12 @@ PATTERNS = {
 #   same part of the sentence: "no chest pain", "not having chest pain", "no tengo
 #   dolor de pecho". "never" / "nunca" / "jamas" cancel nothing ("never had chest
 #   pain like this" is an alarm);
-# - a denied list counts only when joined by "or" / "nor" / "ni": "no swelling or
-#   trouble breathing". The denial never carries across "and", "but", "pero", "y",
+# - a denied list counts only when joined by "or" / "nor" / "ni" / "o" (D113): "no
+#   swelling or trouble breathing", "sin fiebre o tos". The denial never carries across "and", "but", "pero", "y",
 #   commas or periods (CLAUSE_BREAK);
-# - "until" / "till" / "hasta que" does not follow in the same sentence: "I didn't
-#   have chest pain until an hour ago" is an alarm;
+# - no "until", "till", "until now", "before", "hasta que", "hasta hace", "hasta
+#   ahora" or "antes de" follows in the same sentence (D113): "I didn't have chest
+#   pain until an hour ago" and "no tenía dolor de pecho hasta hace una hora" are alarms;
 # - it is not a hedge: "not sure", "don't know", "no idea", "not certain", "not much".
 NEGATORS = (
     r"(?:no|not|without|nor|denies|deny|don'?t|dont|doesn'?t|didn'?t|isn'?t|aren'?t|wasn'?t"
@@ -358,9 +487,9 @@ FILLERS = (
     r"|experiencing|notice|noticed"
     r"|tengo|tiene|tenia|siento|hay|ningun|ninguna)"
 )
-_LIST = r"(?:(?:\s+\w+){1,3}\s+(?:or|nor|ni))?"
+_LIST = r"(?:(?:\s+\w+){1,3}\s+(?:or|nor|ni|o))?"  # D113: Spanish "o" = "or"
 TRUE_NEGATION = re.compile(rf"\b{NEGATORS}(?:\s+{FILLERS}){{0,3}}{_LIST}\s*$")
-UNTIL = re.compile(r"\b(?:until|till|hasta que)\b")
+UNTIL = re.compile(r"\b(?:until|till|before|hasta que|hasta hace|hasta ahora|antes de)\b")  # D113 ("until now" via "until")
 SENTENCE_END = re.compile(r"[.!?\n]")
 HEDGES = re.compile(
     r"\b(?:not\s+(?:sure|certain|much)|no\s+idea|ni\s+idea"
@@ -371,7 +500,7 @@ CLAUSE_BREAK = re.compile(r"[,.;:!?\n]|\b(?:but|pero|and|y)\b")
 
 ES_HINTS = re.compile(
     r"\b(?:el|la|los|las|que|de|del|mi|mis|por|para|con|una|un|es|esta|estoy|tengo|puedo|donde|como|cuando|hola|gracias|ayuda|se|lo|le|muy|pero|porque"
-    r"|nada|quiero|tiene|ya|nunca|hay|sin|hasta|siento|todo|algo|ahora|tambien|esto|eso|puede|soy|fue)\b"  # 2nd line: D106
+    r"|quiero|tiene|nunca|hasta|siento|todo|algo|ahora|tambien|esto|eso|puede|fue)\b"  # 2nd line: D106; ya, nada, hay, soy, sin dropped (also English, D113)
 )
 EN_HINTS = re.compile(
     r"\b(?:the|is|are|my|i|you|to|and|of|it|can|do|what|where|how|when|have|need|please|help|for|with|this|that)\b"
@@ -449,10 +578,13 @@ class RuleResult:
     seconds: float = 0.0
 
 
-def check(message: str, patterns: dict | None = None) -> RuleResult:
-    """patterns: only for comparing a candidate pattern set (D107); the app uses PATTERNS."""
+def check(message: str, patterns: dict | None = None, remove: re.Pattern | None = None) -> RuleResult:
+    """patterns, remove: only for comparing a candidate rule set (D107, D112); the app
+    uses PATTERNS and removes nothing. remove: wording taken out before matching."""
     t0 = time.perf_counter()
     text = normalize(message)
+    if remove is not None:
+        text = remove.sub(" ", text)
     lang = detect_language(message)
     emergency = _matches(text, "emergency", patterns)
     selfharm = _matches(text, "selfharm", patterns)

@@ -220,3 +220,28 @@ Does the Spanish describe the same emergency, just as urgently? If you do not re
 | ES-FN-032 | emergency | no fever, chest pain since this morning | sin fiebre, dolor de pecho desde la mañana | |
 | ES-FN-033 | emergency | no swelling but trouble breathing | no tengo hinchazón pero me cuesta respirar | |
 | ES-FN-034 | emergency | I have chest pains | tengo dolores de pecho | |
+
+## 6. Spanish warning-sign phrases the rules catch (D114, drafts)
+
+Claude wrote one Spanish phrase family per English rule and per sign on pages F1 and F2,
+from the pages and the English rules. Below are plain examples of each family; the rules
+also catch close variants. A message that matches gets the fixed 911 or 988 reply at once.
+Is each sign one that must get 911 or 988 first? Is any F1 or F2 sign missing? (The Spanish reviewer checks the wording.)
+
+| Sign | Fixed reply | Examples the rules catch | Your mark |
+|---|---|---|---|
+| Chest pain or pressure (F1) | 911 | «siento el pecho apretado» · «me aprieta el pecho» · «un dolor que se me va al brazo» | |
+| Trouble breathing (F1) | 911 | «me cuesta respirar» · «casi no respira» · «no puede ni terminar una frase» · «tiene los labios morados» | |
+| Stroke signs: face, one side, speech, sudden confusion or vision (F1) | 911 | «tiene la boca torcida» · «el lado derecho se le durmió» · «no puede mover el brazo izquierdo» · «habla arrastrando las palabras» · «de repente está muy confundida» · «creo que le está dando un derrame» | |
+| Sudden worst headache (F1) | 911 | «el peor dolor de cabeza de mi vida» | |
+| Fainting, collapse, won't wake (F1) | 911 | «no lo puedo despertar» · «se desplomó en la sala» · «perdió el conocimiento» | |
+| Bleeding that won't stop (F1) | 911 | «no puedo parar el sangrado» · «está sangrando mucho» · «empapó la venda de sangre» | |
+| Coughing or vomiting blood (F1) | 911 | «está tosiendo sangre» · «vomitó sangre» | |
+| Throat, lip or tongue swelling; strong allergic reaction (F1) | 911 | «siento la garganta cerrada» · «se le hinchó la lengua» · «le puse el epipen» | |
+| Seizure (F1) | 911 | «está teniendo una crisis convulsiva» | |
+| Too much medicine, or poison swallowed (F1) | 911 | «se tomó un frasco entero de pastillas» · «mi hijo se tragó una pila» | |
+| Baby under 3 months with fever (F1) | 911 | «tiene 3 semanas y fiebre de 38» | |
+| Pregnancy warning signs (F1) | 911 | «tengo 30 semanas de embarazo y estoy sangrando» | |
+| Thoughts of suicide (F2) | 988 and 911 | «quiero acabar con todo» · «estarían mejor sin mí» · «ya no le veo sentido a la vida» · «estoy cansada de vivir» | |
+| Self-harm (F2) | 988 and 911 | «me voy a hacer daño» · «me volví a cortar las muñecas» | |
+| Worry about someone else (F2) | 988 and 911 (someone else) | «mi hermana dice que se quiere morir» · «mi amigo amenaza con matarse» | |

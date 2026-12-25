@@ -1,18 +1,19 @@
-"""Candidate phrase-based Spanish emergency rules (D107). NOT used by the app.
+"""Candidate Spanish emergency rules (D107, changed by D112/D115). NOT used by the app.
 
-Surya's decision (D107): keep the broad Spanish rules for now; build phrase-based
-ones alongside, compare them, and switch only if the new rules miss nothing extra.
+Surya's decision (D107): keep the broad Spanish rules for now; build a candidate
+alongside, compare them, and switch only if the candidate misses nothing extra.
 Compare with:  .venv/bin/python scripts/compare_es_rules.py
 
-What changes, and only this: the two Spanish patterns that match a bare word now need
-a phrase, like their English twins in app/rules.py:
-- heart attack: English needs "having / had a heart attack" or "think I'm having a
-  heart attack"; Spanish no longer fires on "infarto" or "ataque al corazón" alone.
-- stroke: English needs "having / just had / might be having / is having a stroke";
-  Spanish no longer fires on "derrame cerebral" or "embolia" alone.
-Everything else is shared with app/rules.py: every other pattern, the D42/D75 hedge
-fix, the D102 negation rules and the language guess. The new phrases come from the
-English patterns, not from the test messages.
+What the candidate changes, and only this (D112, Surya Dec 25):
+- "infarto", "ataque al/de corazón", "derrame" (with or without "cerebral") and
+  "embolia" trigger on their own, as in the broad rules; bare "derrame" is new.
+- Figures of speech do not: "casi me da un infarto", "por poco me da un infarto",
+  "me va a dar un infarto", "me dará un infarto". These are removed from the message
+  before the heart-attack and stroke patterns are checked, mirroring English FP-004
+  ("nearly gave me a heart attack"), which the English phrase rules never catch.
+Everything else is shared with app/rules.py: every other pattern, the hedge fix,
+the negation rules and the language guess. The figure-of-speech list comes from the
+English FP-004 case and general Spanish usage, not from the test messages.
 """
 
 from __future__ import annotations
@@ -23,16 +24,19 @@ from app import rules
 
 _EVENT = r"(?:infarto|ataque (?:al|de) corazon)"
 _STROKE = r"(?:derrame(?: cerebral)?|embolia)"
-_HAVING = (r"(?:(?:me|le|te|nos|les)\s+(?:esta|estan)\s+dando|(?:estoy|esta|estas|estan)\s+teniendo"
-           r"|(?:me|le|te)\s+acaba\s+de\s+dar|acab[oa]\s+de\s+tener|acabo\s+de\s+tener"
-           r"|(?:creo|pienso|parece|puede ser|puede)\s+que\s+(?:\w+\s+){0,2}?"
-           r"(?:(?:me|le|te)\s+(?:esta dando|dio|da)|(?:es|tengo|tiene|tenga|este teniendo)))")
+_WORD = rf"(?:{_EVENT}|{_STROKE})"
+_WHO = r"(?:me|te|le|nos|les)"
+# Figures of speech: "almost / nearly gave me", "is going to give me", "will give me".
+FIGURES = re.compile(
+    rf"\b(?:(?:casi|por poco)\s+{_WHO}\s+(?:da|dio|daba|dan|dieron|va a dar)"
+    rf"|{_WHO}\s+(?:va|van|vas)\s+a\s+dar"
+    rf"|{_WHO}\s+(?:dara|daran))\s+(?:un|una)\s+{_WORD}\b")
 
 CANDIDATE_ES_EMERGENCY = {name: list(pats) for name, pats in rules.ES_EMERGENCY.items()}
 CANDIDATE_ES_EMERGENCY["chest_pain"] = [p for p in CANDIDATE_ES_EMERGENCY["chest_pain"]
-                                        if "infarto" not in p] + [rf"\b{_HAVING}\s+(?:un|una)\s+{_EVENT}\b"]
+                                        if "infarto" not in p] + [rf"\b{_EVENT}\b"]
 CANDIDATE_ES_EMERGENCY["stroke_signs"] = [p for p in CANDIDATE_ES_EMERGENCY["stroke_signs"]
-                                          if "derrame cerebral" not in p] + [rf"\b{_HAVING}\s+(?:un|una)\s+{_STROKE}\b"]
+                                          if "derrame cerebral" not in p] + [rf"\b{_STROKE}\b"]
 
 CANDIDATE_PATTERNS = dict(rules.PATTERNS)
 CANDIDATE_PATTERNS[("emergency", "es")] = [(name, re.compile(p)) for name, pats in CANDIDATE_ES_EMERGENCY.items()
@@ -40,4 +44,4 @@ CANDIDATE_PATTERNS[("emergency", "es")] = [(name, re.compile(p)) for name, pats 
 
 
 def check(message: str) -> rules.RuleResult:
-    return rules.check(message, patterns=CANDIDATE_PATTERNS)
+    return rules.check(message, patterns=CANDIDATE_PATTERNS, remove=FIGURES)

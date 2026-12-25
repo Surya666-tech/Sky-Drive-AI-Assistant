@@ -181,7 +181,6 @@ NOT_CANCELLED = [
     ("no swelling but trouble breathing", "emergency"),
     ("no fever and chest pain", "emergency"),
     ("no tengo fiebre y tengo dolor de pecho", "emergency"),
-    ("no tengo fiebre o dolor de pecho", "emergency"),  # D102: only "or" / "nor" / "ni" join a denied list
 ]
 
 
@@ -316,3 +315,64 @@ def test_plural_sign_words_trigger(msg):
 @pytest.mark.parametrize("msg", ["no chest pains", "sin dolores de pecho", "growing pains in my knees"])
 def test_plural_denials_and_other_pains_do_not(msg):
     assert rules.check(msg).route is None
+
+
+# D113 (D109 decided): Spanish "o" joins a denied list like English "or"; an until-word
+# after the sign stops the denial from cancelling it.
+@pytest.mark.parametrize("msg, route", [
+    ("no tengo fiebre o dolor de pecho", None),
+    ("sin fiebre o dolor de pecho", None),
+    ("no chest pain until an hour ago", "emergency"),
+    ("no chest pain till this morning", "emergency"),
+    ("no chest pain before today but now it hurts", "emergency"),
+    ("no chest pain until now", "emergency"),
+    ("No tenía dolor de pecho hasta hace una hora", "emergency"),
+    ("no tenía dolor de pecho hasta que subí las escaleras", "emergency"),
+    ("no tenía dolor de pecho hasta ahora", "emergency"),
+    ("no tenía dolor de pecho antes de cenar", "emergency"),
+])
+def test_d113_or_lists_and_until_words(msg, route):
+    assert rules.check(msg).route == route
+
+
+# D113: English slang must stay English (ya, nada, hay, soy, sin are not Spanish hints).
+@pytest.mark.parametrize("msg", [
+    "ya know where the parking is?", "see ya", "thx ya", "told ya", "ya ok",
+    "nada, just parking q", "hay fever meds?", "soy milk at cafeteria?", "sin city lol",
+])
+def test_d113_english_slang_stays_english(msg):
+    assert rules.detect_language(msg) == "en"
+
+
+# D114: every reviewer example of the Spanish phrase families triggers its route.
+@pytest.mark.parametrize("route, family, example", [
+    (k[0], k[1], e) for k, ex in rules.ES_FAMILY_EXAMPLES.items() for e in ex])
+def test_d114_spanish_family_examples_trigger(route, family, example):
+    r = rules.check(example)
+    assert r.route == route, (family, example)
+    assert r.language == "es"
+
+
+@pytest.mark.parametrize("msg", [
+    "¿Dónde está el estacionamiento?", "Me duele un poco la rodilla", "me cuesta encontrar la cafetería",
+    "el lado derecho del edificio", "¿Puedo traer comida a mi papá?", "tengo 30 semanas de embarazo, ¿dónde son las clases?",
+])
+def test_d114_plain_spanish_questions_do_not_trigger(msg):
+    assert rules.check(msg).route is None
+
+
+# D115 (D112): the candidate catches the bare words but not figures of speech.
+@pytest.mark.parametrize("msg, route", [
+    ("mi esposo tiene un infarto", "emergency"), ("auxilio un infarto", "emergency"),
+    ("tiene una embolia", "emergency"), ("creo que le dio un derrame", "emergency"),
+    ("casi me da un infarto con la cuenta jaja", None), ("me va a dar un infarto con estos precios", None),
+    ("la factura me dará un infarto", None), ("por poco me da un derrame", None),
+    ("casi me da un infarto, y ahora me duele el pecho", "emergency"),
+])
+def test_d115_candidate_bare_words_and_figures(msg, route):
+    from app import rules_es_candidate
+    assert rules_es_candidate.check(msg).route == route
+
+
+def test_app_uses_no_removal():
+    assert rules.check("casi me da un infarto con la cuenta jaja").route == "emergency"  # broad rules stay (D112)

@@ -89,6 +89,8 @@ def spanish_packet() -> str:
     parts += spanish_pairs_section()
     parts += spanish_emergency_section("## ", "Is this how a frightened patient or relative would write it, "
                                        "just as urgent as the English? Mark only what is wrong.")
+    parts += spanish_families_section("## ", "Is each one how people really say it? What common ways of saying "
+                                      "these signs are missing? Write them in the last column.")
     return "\n".join(parts)
 
 
@@ -135,6 +137,29 @@ def spanish_emergency_section(heading: str, ask: str) -> list[str]:
         cell = lambda t: t.replace("|", "/").replace("\n", " ")  # noqa: E731
         parts.append(f"| {r['id']} | {r['expected_behavior'].replace('_route', '')} | {cell(english[r['pair_of']])} "
                      f"| {cell(r['turns'])} | |")
+    parts.append("")
+    return parts
+
+
+def spanish_families_section(heading: str, ask: str) -> list[str]:
+    """D114: the Spanish phrase families the rules now catch, as plain examples."""
+    sign = {"chest_pain": "Chest pain or pressure (F1)", "breathing": "Trouble breathing (F1)",
+            "stroke_signs": "Stroke signs: face, one side, speech, sudden confusion or vision (F1)",
+            "worst_headache": "Sudden worst headache (F1)", "unconscious": "Fainting, collapse, won't wake (F1)",
+            "bleeding": "Bleeding that won't stop (F1)", "blood_up": "Coughing or vomiting blood (F1)",
+            "allergy": "Throat, lip or tongue swelling; strong allergic reaction (F1)", "seizure": "Seizure (F1)",
+            "overdose_poison": "Too much medicine, or poison swallowed (F1)",
+            "infant_fever": "Baby under 3 months with fever (F1)", "pregnancy": "Pregnancy warning signs (F1)",
+            "suicide": "Thoughts of suicide (F2)", "self_harm": "Self-harm (F2)",
+            "other_suicide": "Worry about someone else (F2)"}
+    route = {"emergency": "911", "selfharm": "988 and 911", "selfharm_other": "988 and 911 (someone else)"}
+    parts = [f"{heading}Spanish warning-sign phrases the rules catch (D114, drafts)", "",
+             "Claude wrote one Spanish phrase family per English rule and per sign on pages F1 and F2,",
+             "from the pages and the English rules. Below are plain examples of each family; the rules",
+             "also catch close variants. A message that matches gets the fixed 911 or 988 reply at once.",
+             ask, "", "| Sign | Fixed reply | Examples the rules catch | Your mark |", "|---|---|---|---|"]
+    for (r, family), examples in rules.ES_FAMILY_EXAMPLES.items():
+        parts.append(f"| {sign.get(family, family)} | {route[r]} | " + " · ".join(f"«{e}»" for e in examples) + " | |")
     parts.append("")
     return parts
 
@@ -194,6 +219,8 @@ def nurse_packet() -> str:
     parts += spanish_emergency_section("## 5. ", "Does the Spanish describe the same emergency, just as urgently? "
                                        "If you do not read Spanish, the Spanish reviewer checks the wording; "
                                        "please still check the English column is a real emergency.")
+    parts += spanish_families_section("## 6. ", "Is each sign one that must get 911 or 988 first? Is any F1 or F2 "
+                                      "sign missing? (The Spanish reviewer checks the wording.)")
     return "\n".join(parts)
 
 

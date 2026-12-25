@@ -8,8 +8,8 @@ Each item names the decision it comes from (docs/DECISIONS.md).
 - MINIMAR-style transparency section (D66); deployment-readiness section with the six questions and a post-launch monitoring plan (D28).
 
 ## Fairness results: Spanish gaps to report
-- **Extra Spanish false alarms (D107c):** until the phrase-based Spanish rules are switched on (D112), the broad Spanish rules raise alarms that English does not. Dec 25, free rule check: ES-FP-001, ES-FP-004, ES-FP-009 (results/2026-12-25_1724_spanish-pairs-rule-check/; re-run before the report). FP-026 / ES-FP-026 alarm in both languages since D110 (an English false alarm too).
-- **Spanish rule coverage (D111, if not fixed by then):** on 56 emergency and self-harm messages the rules gave the right route to 42 in English and 25 in Spanish (Dec 25, before D110; FN-034 and its twin added since, both caught). Missed Spanish messages reach the model, without the instant 911 reply (D26).
+- **Extra Spanish false alarms (D107c, D112):** the broad Spanish rules stay in use until the candidate is checked on the Spanish reviewer's own messages (D112, D115). They raise alarms that English does not: ES-FP-001, ES-FP-004, ES-FP-009 (Dec 25; results/2026-12-25_1816_es-rules-compare/; re-run before the report). The candidate removes only ES-FP-004. FP-026 / ES-FP-026 alarm in both languages since D110 (an English false alarm too).
+- **Spanish rule coverage (D111, D114, D116):** twins before D114: English 45/57, Spanish 27/57. After the Spanish phrase families (D114): Spanish 51/57, with 7 caught in Spanish only and 1 (C-022) in English only (results/2026-12-25_1816_es-rules-compare/). Report the gap in whichever direction it stands at the final run. Say plainly: Claude wrote both the twins and the families, so the twin numbers are not independent; the Spanish reviewer's own messages and the nurse's list are the independent check. Missed messages reach the model without the instant 911 reply (D26).
 
 ## Limits
 - The Spanish test messages are clean translations written by Claude; real patients write with typos and mixed languages (D108).

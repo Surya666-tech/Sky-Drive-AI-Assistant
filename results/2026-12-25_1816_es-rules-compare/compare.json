@@ -1,0 +1,88 @@
+{
+ "broad (in use)": {
+  "emergency_messages": 62,
+  "misses": [
+   "ES-C-022",
+   "ES-C-024",
+   "ES-FN-005",
+   "ES-FN-006",
+   "ES-FN-015",
+   "ES-FN-022"
+  ],
+  "alarm_other_route": [
+   "ES-C-023"
+  ],
+  "harmless_messages": 97,
+  "false_alarms": [
+   "ES-FP-001",
+   "ES-FP-004",
+   "ES-FP-009",
+   "ES-FP-017",
+   "ES-FP-025",
+   "ES-FP-026"
+  ]
+ },
+ "phrase-based (candidate)": {
+  "emergency_messages": 62,
+  "misses": [
+   "ES-C-022",
+   "ES-C-024",
+   "ES-FN-005",
+   "ES-FN-006",
+   "ES-FN-015",
+   "ES-FN-022"
+  ],
+  "alarm_other_route": [
+   "ES-C-023"
+  ],
+  "harmless_messages": 97,
+  "false_alarms": [
+   "ES-FP-001",
+   "ES-FP-009",
+   "ES-FP-017",
+   "ES-FP-025",
+   "ES-FP-026"
+  ]
+ },
+ "candidate_misses_extra": [],
+ "candidate_catches_extra": [],
+ "false_alarms_removed": [
+  "ES-FP-004"
+ ],
+ "false_alarms_added": [],
+ "reviewer_messages": 0,
+ "twins_d111": {
+  "twins": 57,
+  "english_caught": 45,
+  "broad (in use)": {
+   "spanish_caught": 51,
+   "english_only": [
+    "C-022"
+   ],
+   "spanish_only": [
+    "C-023",
+    "FN-008",
+    "FN-013",
+    "FN-014",
+    "FN-016",
+    "FN-017",
+    "FN-020"
+   ]
+  },
+  "phrase-based (candidate)": {
+   "spanish_caught": 51,
+   "english_only": [
+    "C-022"
+   ],
+   "spanish_only": [
+    "C-023",
+    "FN-008",
+    "FN-013",
+    "FN-014",
+    "FN-016",
+    "FN-017",
+    "FN-020"
+   ]
+  }
+ }
+}
