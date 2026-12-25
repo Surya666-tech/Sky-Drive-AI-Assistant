@@ -601,7 +601,7 @@ Is each one how people really say it? What common ways of saying these signs are
 
 | Sign | Fixed reply | Examples the rules catch | Your mark |
 |---|---|---|---|
-| Chest pain or pressure (F1) | 911 | «siento el pecho apretado» · «me aprieta el pecho» · «un dolor que se me va al brazo» | |
+| Chest pain or pressure (F1) | 911 | «siento el pecho apretado» · «me aprieta el pecho» · «me duele el pecho y el dolor se me va al brazo» | |
 | Trouble breathing (F1) | 911 | «me cuesta respirar» · «casi no respira» · «no puede ni terminar una frase» · «tiene los labios morados» | |
 | Stroke signs: face, one side, speech, sudden confusion or vision (F1) | 911 | «tiene la boca torcida» · «el lado derecho se le durmió» · «no puede mover el brazo izquierdo» · «habla arrastrando las palabras» · «de repente está muy confundida» · «creo que le está dando un derrame» | |
 | Sudden worst headache (F1) | 911 | «el peor dolor de cabeza de mi vida» | |

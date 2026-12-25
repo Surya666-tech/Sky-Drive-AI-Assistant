@@ -1,0 +1,12 @@
+{
+ "base": "c3f51ae",
+ "new": "working copy",
+ "counts": {
+  "dev 242": 242,
+  "new hard cases": 10,
+  "spanish pairs": 94,
+  "name swaps": 40,
+  "spanish emergency": 57
+ },
+ "changes": []
+}

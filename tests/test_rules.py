@@ -394,3 +394,15 @@ def test_d117_english_family_examples_trigger(route, family, example):
 ])
 def test_d117_everyday_english_does_not_trigger(msg):
     assert rules.check(msg).route is None
+
+
+# D118: a pain that spreads counts only with "chest" / "pecho" in the message.
+@pytest.mark.parametrize("msg, route", [
+    ("the pain moves to my back when I sit, is PT open?", None),
+    ("el dolor se me pasa a la espalda cuando me siento", None),
+    ("a pain that goes down my left arm", None),
+    ("chest pain that goes down my left arm", "emergency"),
+    ("me duele el pecho y el dolor se me va al brazo", "emergency"),
+])
+def test_d118_spreading_pain_needs_chest(msg, route):
+    assert rules.check(msg).route == route

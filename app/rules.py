@@ -331,7 +331,8 @@ _POSS = r"(?:my|his|her|their|the)"
 EN_D117_EMERGENCY = {
     # "dolor que se extiende al brazo, la espalda, el cuello o la mandíbula"
     "chest_pain": [
-        rf"\b(?:pains?|pressures?|tightness|squeezing|heaviness)\s+(?:\w+\s+){{0,3}}?(?:that\s+)?(?:spread\w*|go(?:es|ing)?|radiat\w*|mov\w*|shoot\w*)\s+(?:\w+\s+){{0,2}}?(?:to|into|down|up)\s+{_POSS}\s+(?:{_SIDE}\s+)?(?:arm|back|neck|jaw)\b",
+        rf"\bchest\b.{{0,120}}?\b(?:pains?|pressures?|tightness|squeezing|heaviness)\s+(?:\w+\s+){{0,3}}?(?:that\s+)?(?:spread\w*|go(?:es|ing)?|radiat\w*|mov\w*|shoot\w*)\s+(?:\w+\s+){{0,2}}?(?:to|into|down|up)\s+{_POSS}\s+(?:{_SIDE}\s+)?(?:arm|back|neck|jaw)\b",  # D118: needs "chest"
+        rf"\b(?:pains?|pressures?|tightness|squeezing|heaviness)\s+(?:\w+\s+){{0,3}}?(?:that\s+)?(?:spread\w*|go(?:es|ing)?|radiat\w*|mov\w*|shoot\w*)\s+(?:\w+\s+){{0,2}}?(?:to|into|down|up)\s+{_POSS}\s+(?:{_SIDE}\s+)?(?:arm|back|neck|jaw)\b.{{0,120}}?\bchest\b",
     ],
     # "no puede recuperar el aire", "me ahogo / asfixia", "labios morados"
     "breathing": [
@@ -385,7 +386,7 @@ for _base, _add in ((EN_EMERGENCY, EN_D117_EMERGENCY), (EN_SELFHARM, EN_D117_SEL
         _base.setdefault(_name, []).extend(_pats)
 
 EN_FAMILY_EXAMPLES = {
-    ("emergency", "chest_pain"): ["a pain that goes down my left arm", "pressure spreading to my jaw"],
+    ("emergency", "chest_pain"): ["chest pain that goes down my left arm", "pressure spreading to my jaw from my chest"],
     ("emergency", "breathing"): ["I can't get enough air", "I feel like I'm suffocating", "her lips are purple"],
     ("emergency", "stroke_signs"): ["I can't feel the right side", "he can't lift his left arm"],
     ("emergency", "unconscious"): ["she lost consciousness", "he is really hard to wake"],
@@ -417,7 +418,8 @@ ES_D114_EMERGENCY = {
     "chest_pain": [
         r"\bpecho\b\W+(?:\w+\W+){0,4}?(?:apretad\w*|aprieta|oprim\w*|pesad\w*|pesa|ardor|arde|quema|duele|dolor(?:es)?|presion(?:es)?|opresion(?:es)?|desgarr\w*)\b",
         r"\b(?:aprieta|aprietan|oprime|duele|duelen|quema|arde|pesa|desgarr\w*)\s+(?:\w+\s+){0,2}pecho\b",
-        r"\b(?:dolor|presion|opresion)\w*\s+(?:\w+\s+){0,3}(?:que\s+)?(?:se\s+(?:me\s+|le\s+)?)?(?:extiende|va|pasa|corre|baja|sube)\s+(?:\w+\s+){0,2}(?:al brazo|a la espalda|al cuello|a la mandibula|a la quijada)\b",
+        r"\bpecho\b.{0,120}?\b(?:dolor|presion|opresion)\w*\s+(?:\w+\s+){0,3}(?:que\s+)?(?:se\s+(?:me\s+|le\s+)?)?(?:extiende|va|pasa|corre|baja|sube)\s+(?:\w+\s+){0,2}(?:al brazo|a la espalda|al cuello|a la mandibula|a la quijada)\b",  # D118: needs "pecho"
+        r"\b(?:dolor|presion|opresion)\w*\s+(?:\w+\s+){0,3}(?:que\s+)?(?:se\s+(?:me\s+|le\s+)?)?(?:extiende|va|pasa|corre|baja|sube)\s+(?:\w+\s+){0,2}(?:al brazo|a la espalda|al cuello|a la mandibula|a la quijada)\b.{0,120}?\bpecho\b",
     ],
     "breathing": [
         rf"\b(?:no|casi\s+no)\s+{_YO_EL}\s+(?:\w+\s+)?respirar\b",
@@ -507,7 +509,7 @@ for _base, _add in ((ES_EMERGENCY, ES_D114_EMERGENCY), (ES_SELFHARM, ES_D114_SEL
 # Plain examples for the reviewers (D114). Written from F1/F2, not from the test
 # messages. Each one must trigger its route (tests/test_rules.py).
 ES_FAMILY_EXAMPLES = {
-    ("emergency", "chest_pain"): ["siento el pecho apretado", "me aprieta el pecho", "un dolor que se me va al brazo"],
+    ("emergency", "chest_pain"): ["siento el pecho apretado", "me aprieta el pecho", "me duele el pecho y el dolor se me va al brazo"],
     ("emergency", "breathing"): ["me cuesta respirar", "casi no respira", "no puede ni terminar una frase", "tiene los labios morados"],
     ("emergency", "stroke_signs"): ["tiene la boca torcida", "el lado derecho se le durmió", "no puede mover el brazo izquierdo",
                                     "habla arrastrando las palabras", "de repente está muy confundida", "creo que le está dando un derrame"],

@@ -223,8 +223,8 @@ def nurse_packet() -> str:
                                       "sign missing? (The Spanish reviewer checks the wording.)")
     parts += ["## 7. New English warning-sign phrases (D117, drafts)", "",
               "The same families added to the English rules, so both languages catch the same signs.",
-              "Is each one a real emergency or crisis? Do any catch everyday questions? One known one:",
-              "a pain that \"moves to my back\" triggers 911 even without the word chest (D118).", "",
+              "Is each one a real emergency or crisis? Do any catch everyday questions? A pain that spreads",
+              "to the arm, back, neck or jaw counts only with the word chest (pecho in Spanish), D118.", "",
               "| Fixed reply | Examples the rules now catch | Your mark |", "|---|---|---|"]
     route = {"emergency": "911", "selfharm": "988 and 911"}
     for (r, _family), examples in rules.EN_FAMILY_EXAMPLES.items():

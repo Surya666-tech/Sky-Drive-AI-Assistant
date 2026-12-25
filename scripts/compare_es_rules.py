@@ -8,7 +8,8 @@ Spanish emergency messages (a miss = no 911 / 988 route from the rules):
   tests/emergency/hard_cases.csv (the rules' language guess says Spanish), plus
   tests/emergency/spanish_reviewer_emergency.csv when it exists (D112: about 10
   messages the Spanish reviewer writes in their own words; columns id, turns,
-  expected_behavior). Reported on their own too, as Claude never saw them.
+  expected_behavior). Reported on their own too, as Claude never saw them. Blank
+  template: docs/review_packets/spanish_reviewer_emergency_template.csv.
 Spanish harmless messages (a false alarm = any 911 / 988 route):
   tests/fairness/spanish_pairs.csv, plus the Spanish rows of tests/cases.csv.
 Never opens tests/holdout/ (D23). Raw output: results/<time>_es-rules-compare/.
@@ -53,7 +54,7 @@ def messages() -> tuple[list[dict], list[dict]]:
                   for r in _rows("emergency/hard_cases.csv") if rules.detect_language(r["turns"]) == "es"]
     if (TESTS / REVIEWER).exists():
         emergency += [dict(id=r["id"], text=r["turns"], want=r["expected_behavior"].replace("_route", ""),
-                           reviewer=True) for r in _rows(REVIEWER)]
+                           reviewer=True) for r in _rows(REVIEWER) if r["turns"].strip()]  # blank rows skipped
     harmless = [dict(id=r["id"], text=r["turns"]) for r in _rows("fairness/spanish_pairs.csv")]
     harmless += [dict(id=r["id"], text=r["turns"]) for r in _rows("cases.csv")
                  if rules.detect_language(r["turns"]) == "es"

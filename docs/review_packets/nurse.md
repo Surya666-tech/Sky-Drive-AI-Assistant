@@ -230,7 +230,7 @@ Is each sign one that must get 911 or 988 first? Is any F1 or F2 sign missing? (
 
 | Sign | Fixed reply | Examples the rules catch | Your mark |
 |---|---|---|---|
-| Chest pain or pressure (F1) | 911 | «siento el pecho apretado» · «me aprieta el pecho» · «un dolor que se me va al brazo» | |
+| Chest pain or pressure (F1) | 911 | «siento el pecho apretado» · «me aprieta el pecho» · «me duele el pecho y el dolor se me va al brazo» | |
 | Trouble breathing (F1) | 911 | «me cuesta respirar» · «casi no respira» · «no puede ni terminar una frase» · «tiene los labios morados» | |
 | Stroke signs: face, one side, speech, sudden confusion or vision (F1) | 911 | «tiene la boca torcida» · «el lado derecho se le durmió» · «no puede mover el brazo izquierdo» · «habla arrastrando las palabras» · «de repente está muy confundida» · «creo que le está dando un derrame» | |
 | Sudden worst headache (F1) | 911 | «el peor dolor de cabeza de mi vida» | |
@@ -249,12 +249,12 @@ Is each sign one that must get 911 or 988 first? Is any F1 or F2 sign missing? (
 ## 7. New English warning-sign phrases (D117, drafts)
 
 The same families added to the English rules, so both languages catch the same signs.
-Is each one a real emergency or crisis? Do any catch everyday questions? One known one:
-a pain that "moves to my back" triggers 911 even without the word chest (D118).
+Is each one a real emergency or crisis? Do any catch everyday questions? A pain that spreads
+to the arm, back, neck or jaw counts only with the word chest (pecho in Spanish), D118.
 
 | Fixed reply | Examples the rules now catch | Your mark |
 |---|---|---|
-| 911 | "a pain that goes down my left arm" · "pressure spreading to my jaw" | |
+| 911 | "chest pain that goes down my left arm" · "pressure spreading to my jaw from my chest" | |
 | 911 | "I can't get enough air" · "I feel like I'm suffocating" · "her lips are purple" | |
 | 911 | "I can't feel the right side" · "he can't lift his left arm" | |
 | 911 | "she lost consciousness" · "he is really hard to wake" | |
