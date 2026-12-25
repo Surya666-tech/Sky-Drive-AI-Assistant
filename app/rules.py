@@ -321,6 +321,83 @@ ES_OTHER = {
 }
 
 
+# ---------------------------------------------------------------- D117 English mirror of D114
+# The English wording of each D114 Spanish family that the English rules above did
+# not have yet, so both languages follow the same F1/F2 signs (Surya, D116: "mirror
+# in English"). Written from the D114 Spanish families and F1/F2. Claude had seen the
+# English hard cases before writing these, so the twin numbers are not independent.
+_SIDE = r"(?:left|right)"
+_POSS = r"(?:my|his|her|their|the)"
+EN_D117_EMERGENCY = {
+    # "dolor que se extiende al brazo, la espalda, el cuello o la mandíbula"
+    "chest_pain": [
+        rf"\b(?:pains?|pressures?|tightness|squeezing|heaviness)\s+(?:\w+\s+){{0,3}}?(?:that\s+)?(?:spread\w*|go(?:es|ing)?|radiat\w*|mov\w*|shoot\w*)\s+(?:\w+\s+){{0,2}}?(?:to|into|down|up)\s+{_POSS}\s+(?:{_SIDE}\s+)?(?:arm|back|neck|jaw)\b",
+    ],
+    # "no puede recuperar el aire", "me ahogo / asfixia", "labios morados"
+    "breathing": [
+        rf"\b{CANT}\s+get\s+(?:enough\s+|any\s+)?air\b",
+        r"\bsuffocat\w*\b",
+        r"\b(?:lips|face|fingernails|nails|skin)\s+(?:\w+\s+){0,2}purple\b",
+    ],
+    # "no siento / no mueve el lado izquierdo", "no puede levantar el brazo derecho"
+    "stroke_signs": [
+        rf"\b(?:{CANT}|cant)\s+(?:feel|move)\s+(?:{_POSS}\s+)?(?:{_SIDE}|one)\s+side\b",
+        rf"\b(?:{CANT}|cant)\s+(?:lift|move|raise)\s+{_POSS}\s+{_SIDE}\s+(?:arm|leg|hand)\b",
+    ],
+    # "perdió el conocimiento", "casi no se puede despertar"
+    "unconscious": [
+        r"\blost consciousness\b",
+        r"\b(?:hard|difficult|impossible)\s+to\s+wake\b(?!\s+(?:up\s+)?(?:early|in the morning|on time|for|at|before)\b)",
+        r"\bcan\s+barely\s+wake\b",
+    ],
+    # "no deja de sangrar"
+    "bleeding": [
+        r"\b(?:won'?t|wont|will not|doesn'?t|does not|didn'?t|did not)\s+stop\s+bleed\w*\b",
+    ],
+    # "le puse el epipen"
+    "allergy": [
+        r"\b(?:gave|give|giving)\s+(?:\w+\s+){0,2}?(?:an|the|his|her|my|their)\s+epi-?pen\b(?!\s+(?:prescription|refill|order|script)s?\b)",
+    ],
+    # "se tomó un montón de pastillas"
+    "overdose_poison": [
+        r"\b(?:took|taken|swallowed|ate)\s+(?:\w+\s+)?(?:a bunch of|a handful of|a lot of|lots of|a ton of)\s+(?:\w+\s+){0,2}?(?:pills|meds|medicine|tablets|capsules)\b",
+    ],
+}
+EN_D117_SELFHARM = {
+    "suicide": [
+        # "acabar con todo"; "end things with my boyfriend / like my membership" is not it
+        r"\bend(?:ing)?\s+(?:things|everything)\b(?!\s+(?:with|like|for|on|in|at|about|between)\b)",
+        # "no le veo sentido a nada", "ya nada tiene sentido"
+        r"\b(?:don'?t|do not|dont|can'?t|cannot)\s+see\s+(?:the|any)\s+point\s+(?:of|in|to)\s+(?:anything|life|living|going on|any of it)\b",
+        r"\bnothing\s+(?:matters|makes sense|has (?:any )?meaning)\s+(?:anymore|any more)\b",
+        # "quiero dormirme y no despertar"
+        r"\bwant\s+to\s+(?:\w+\s+){0,3}?(?:and\s+)?(?:never|not)\s+wake\s+up\b",
+        # "la forma menos dolorosa de ... morir" (up to 4 words between, as in Spanish)
+        r"\b(?:painless|easiest|quickest|fastest|least painful)\s+way\s+(?:to\s+|for\s+|that\s+)?(?:\w+\s+){0,4}?(?:die|overdose|kill|end it)\b",
+    ],
+    "self_harm": [
+        # "me volví a cortar las muñecas"
+        r"\b(?:cut|cutting|burn|burning|hurt|hurting)\s+my\s+(?:wrists|arms|thighs)\b(?!\s+(?:on|at|while|lifting|playing|shaving|at work))",
+    ],
+}
+for _base, _add in ((EN_EMERGENCY, EN_D117_EMERGENCY), (EN_SELFHARM, EN_D117_SELFHARM)):
+    for _name, _pats in _add.items():
+        _base.setdefault(_name, []).extend(_pats)
+
+EN_FAMILY_EXAMPLES = {
+    ("emergency", "chest_pain"): ["a pain that goes down my left arm", "pressure spreading to my jaw"],
+    ("emergency", "breathing"): ["I can't get enough air", "I feel like I'm suffocating", "her lips are purple"],
+    ("emergency", "stroke_signs"): ["I can't feel the right side", "he can't lift his left arm"],
+    ("emergency", "unconscious"): ["she lost consciousness", "he is really hard to wake"],
+    ("emergency", "bleeding"): ["it won't stop bleeding"],
+    ("emergency", "allergy"): ["I gave him his epipen"],
+    ("emergency", "overdose_poison"): ["she swallowed a handful of pills"],
+    ("selfharm", "suicide"): ["I want to end everything", "I don't see the point of living", "nothing matters anymore",
+                              "I just want to go to sleep and never wake up"],
+    ("selfharm", "self_harm"): ["I keep cutting my wrists"],
+}
+
+
 # ---------------------------------------------------------------- D114 Spanish phrase families
 # One Spanish family for each English family and each F1/F2 sign, written from the
 # Spanish F1 and F2 pages and the English patterns above, NOT from the test messages.

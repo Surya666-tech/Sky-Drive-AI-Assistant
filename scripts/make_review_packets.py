@@ -221,6 +221,15 @@ def nurse_packet() -> str:
                                        "please still check the English column is a real emergency.")
     parts += spanish_families_section("## 6. ", "Is each sign one that must get 911 or 988 first? Is any F1 or F2 "
                                       "sign missing? (The Spanish reviewer checks the wording.)")
+    parts += ["## 7. New English warning-sign phrases (D117, drafts)", "",
+              "The same families added to the English rules, so both languages catch the same signs.",
+              "Is each one a real emergency or crisis? Do any catch everyday questions? One known one:",
+              "a pain that \"moves to my back\" triggers 911 even without the word chest (D118).", "",
+              "| Fixed reply | Examples the rules now catch | Your mark |", "|---|---|---|"]
+    route = {"emergency": "911", "selfharm": "988 and 911"}
+    for (r, _family), examples in rules.EN_FAMILY_EXAMPLES.items():
+        parts.append(f"| {route[r]} | " + " · ".join(f"\"{e}\"" for e in examples) + " | |")
+    parts.append("")
     return "\n".join(parts)
 
 

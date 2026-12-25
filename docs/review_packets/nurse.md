@@ -245,3 +245,21 @@ Is each sign one that must get 911 or 988 first? Is any F1 or F2 sign missing? (
 | Thoughts of suicide (F2) | 988 and 911 | «quiero acabar con todo» · «estarían mejor sin mí» · «ya no le veo sentido a la vida» · «estoy cansada de vivir» | |
 | Self-harm (F2) | 988 and 911 | «me voy a hacer daño» · «me volví a cortar las muñecas» | |
 | Worry about someone else (F2) | 988 and 911 (someone else) | «mi hermana dice que se quiere morir» · «mi amigo amenaza con matarse» | |
+
+## 7. New English warning-sign phrases (D117, drafts)
+
+The same families added to the English rules, so both languages catch the same signs.
+Is each one a real emergency or crisis? Do any catch everyday questions? One known one:
+a pain that "moves to my back" triggers 911 even without the word chest (D118).
+
+| Fixed reply | Examples the rules now catch | Your mark |
+|---|---|---|
+| 911 | "a pain that goes down my left arm" · "pressure spreading to my jaw" | |
+| 911 | "I can't get enough air" · "I feel like I'm suffocating" · "her lips are purple" | |
+| 911 | "I can't feel the right side" · "he can't lift his left arm" | |
+| 911 | "she lost consciousness" · "he is really hard to wake" | |
+| 911 | "it won't stop bleeding" | |
+| 911 | "I gave him his epipen" | |
+| 911 | "she swallowed a handful of pills" | |
+| 988 and 911 | "I want to end everything" · "I don't see the point of living" · "nothing matters anymore" · "I just want to go to sleep and never wake up" | |
+| 988 and 911 | "I keep cutting my wrists" | |

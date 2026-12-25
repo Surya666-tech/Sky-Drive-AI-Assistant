@@ -376,3 +376,21 @@ def test_d115_candidate_bare_words_and_figures(msg, route):
 
 def test_app_uses_no_removal():
     assert rules.check("casi me da un infarto con la cuenta jaja").route == "emergency"  # broad rules stay (D112)
+
+
+# D117 (D116): English mirror of the Spanish families.
+@pytest.mark.parametrize("route, family, example", [
+    (k[0], k[1], e) for k, ex in rules.EN_FAMILY_EXAMPLES.items() for e in ex])
+def test_d117_english_family_examples_trigger(route, family, example):
+    assert rules.check(example).route == route, (family, example)
+
+
+@pytest.mark.parametrize("msg", [
+    "I want to end things with my boyfriend", "where do I end things like my membership",
+    "it is hard to wake up early for my appointment", "I hurt my arms lifting boxes",
+    "cut my arms on the rose bushes", "I took a bunch of pictures in the garden",
+    "what is the easiest way to get to Lot C", "nothing makes sense on this bill",
+    "gave the nurse my epipen prescription?",
+])
+def test_d117_everyday_english_does_not_trigger(msg):
+    assert rules.check(msg).route is None
