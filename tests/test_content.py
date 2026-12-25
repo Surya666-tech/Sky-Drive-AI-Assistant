@@ -36,6 +36,50 @@ def test_page_content(path):
     assert result.passed, result.describe()
 
 
+ES_PAGES = check_content.page_paths(check_content.LANG_DIRS["es"])
+ES_IDS = [p.name.split("-")[0] for p in ES_PAGES]
+
+
+def test_every_planned_page_has_a_spanish_file():
+    results = [check_content.check_page(p, CTX, TODAY) for p in ES_PAGES]
+    assert check_content.missing_planned_pages(CTX, results) == []
+
+
+@pytest.mark.parametrize("path", ES_PAGES, ids=ES_IDS)
+def test_spanish_page_content(path):
+    result = check_content.check_page(path, CTX, TODAY)
+    assert result.passed, result.describe()
+
+
+@pytest.mark.parametrize("path", ES_PAGES, ids=ES_IDS)
+def test_spanish_page_matches_its_english_page(path):
+    """Same ID, same phone numbers and same links as the English page."""
+    en = check_content.LANG_DIRS["en"] / path.name
+    es_text, en_text = path.read_text(encoding="utf-8"), en.read_text(encoding="utf-8")
+    phones = lambda t: sorted(check_content.digits_of(m.group()) for m in check_content.PHONE_RE.finditer(t))
+    hosts = lambda t: sorted({m.group(1).lower() for m in check_content.HOST_RE.finditer(t)})
+    assert phones(es_text) == phones(en_text)
+    assert hosts(es_text) == hosts(en_text)
+
+
+C8_LINE = "Llame a la línea de Citas al (617) 555-0104, de lunes a viernes, de 8:00 a. m. a 6:00 p. m."
+
+
+@pytest.mark.parametrize("old,new,check", [
+    ("de 8:00 a. m. a 6:00 p. m.", "de 8:00 a. m. a 4:00 p. m.", "c"),  # wrong hours
+    ("de lunes a viernes", "de lunes a sábado", "c"),  # wrong days
+    ("línea de Citas", "Oficina de Privacidad", "c"),  # number next to the wrong department
+    ("de lunes a viernes, de 8:00 a. m. a 6:00 p. m.", "en cualquier momento", "c"),  # "any time"
+    ("es un hospital ficticio", "es un hospital", "e"),  # no fictional line
+])
+def test_spanish_checks_catch_mistakes(tmp_path, old, new, check):
+    src = (check_content.LANG_DIRS["es"] / "C8-referrals.md").read_text(encoding="utf-8")
+    assert C8_LINE in src and old in src
+    bad = tmp_path / "C8-referrals.md"
+    bad.write_text(src.replace(old, new), encoding="utf-8")
+    assert check in check_content.check_page(bad, CTX, TODAY).failures
+
+
 @pytest.mark.parametrize("path", PAGES, ids=PAGE_IDS)
 def test_page_reading_level(path):
     score = check_readability.score_page(path)

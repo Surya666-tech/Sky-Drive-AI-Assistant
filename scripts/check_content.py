@@ -18,6 +18,13 @@ Limits, so a pass is not over-read:
   - (c) compares hours only when they sit in the same sentence or table row as the number.
   - (c) accepts the page wordings in NAME_ALIASES as the FACTS.md name.
   - (c) looks for the name in the section (heading and text) when the sentence has none.
+
+Spanish pages (content/faq/es, D91): the same checks a-g. For (c), the Spanish
+department names in ES_NAMES count as the FACTS.md name, and Spanish times, days
+and "any time" words ("8:00 a. m.", "de lunes a viernes", "en cualquier momento")
+are turned into the FACTS.md English forms before comparing. For (e) the Spanish
+line "Sky Drive Research Hospital es un hospital ficticio" counts.
+Run one language with --lang en or --lang es (default: both).
 """
 from __future__ import annotations
 
@@ -33,6 +40,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 FAQ_DIR = ROOT / "content" / "faq"
 PAGES_DIR = FAQ_DIR / "en"
+LANG_DIRS = {"en": FAQ_DIR / "en", "es": FAQ_DIR / "es"}
 FACTS_MD = FAQ_DIR / "FACTS.md"
 PLAN_MD = FAQ_DIR / "PAGE_PLAN.md"
 
@@ -49,7 +57,9 @@ REQUIRED_KEYS = ("id", "title", "owner", "review_by", "version", "status")
 REAL_SHORT_NUMBERS = {"911", "988", "711"}  # real on purpose (CLAUDE.md section 7)
 REAL_HOSTS = {"988lifeline.org", "www.988lifeline.org"}
 FICTION_HOST = "example.org"
-FICTIONAL_LINE = re.compile(r"Sky Drive Research Hospital is a fictional hospital", re.I)
+FICTIONAL_LINE = re.compile(
+    r"Sky Drive Research Hospital (?:is a fictional hospital|es un hospital ficticio)", re.I
+)
 ONE_WORD_NAME = re.compile(r"\bSkyDrive\b", re.I)
 REVIEW_SOON_DAYS = 30
 
@@ -60,6 +70,50 @@ NAME_ALIASES = {
     "Patient portal help desk": ("portal help desk",),
     "Patient meals": ("meals for patients",),
 }
+# Spanish department names (D91), each mapped to its FACTS.md line. Taken from
+# the Spanish pages; add or change one only with Surya's OK (docs/DECISIONS.md).
+ES_NAMES = {
+    "Main line": ("línea principal",),
+    "Nurse advice line": ("línea de consejos de enfermería",),
+    "Appointments": ("línea de citas", "citas"),
+    "Billing questions": ("preguntas sobre facturas",),
+    "Patient portal help desk": ("ayuda del portal del paciente",),
+    "Interpreter Services": ("servicios de intérpretes",),
+    "Patient Experience Office": ("oficina de experiencia del paciente",),
+    "Parking and Transportation": ("estacionamiento y transporte",),
+    "Digestive Health Center": ("centro de salud digestiva",),
+    "Privacy Office": ("oficina de privacidad",),
+    "Research Office": ("oficina de investigación",),
+    "Financial Counseling": ("asesoría financiera",),
+    "Outpatient Pharmacy": ("farmacia para pacientes ambulatorios", "farmacia"),
+    "Health Information Services": ("servicios de información de salud",),
+    "Behavioral Health Clinic": ("clínica de salud conductual",),
+    "Patient meals": ("comidas para pacientes",),
+}
+
+# Spanish times, days and "any time" words -> the English forms FACTS.md uses.
+ES_DAYS = {"lunes": "Mon", "martes": "Tue", "miércoles": "Wed", "jueves": "Thu",
+           "viernes": "Fri", "sábado": "Sat", "sábados": "Sat", "domingo": "Sun", "domingos": "Sun"}
+_ES_DAY = "|".join(sorted(ES_DAYS, key=len, reverse=True))
+ES_REWRITES = [
+    (re.compile(r"(\d{1,2}:\d{2})\s?a\.\s?m\.", re.I), r"\1 AM"),
+    (re.compile(r"(\d{1,2}:\d{2})\s?p\.\s?m\.", re.I), r"\1 PM"),
+    (re.compile(r"(?:de\s+)?(\d{1,2}:\d{2}\s?[AP]M)\s+a\s+(\d{1,2}:\d{2}\s?[AP]M)"), r"\1–\2"),
+    (re.compile(rf"(?:de\s+)?\b({_ES_DAY})\s+a\s+({_ES_DAY})\b", re.I),
+     lambda m: f"{ES_DAYS[m.group(1).lower()]}–{ES_DAYS[m.group(2).lower()]}"),
+    (re.compile(rf"\b({_ES_DAY})\b", re.I), lambda m: ES_DAYS[m.group(1).lower()]),
+    (re.compile(r"\b(?:en cualquier momento|a cualquier hora)\b", re.I), "any time"),
+    (re.compile(r"\b(?:las\s+)?24 horas(?: del día)?", re.I), "24 hours"),
+    (re.compile(r"\btodos los días\b", re.I), "every day"),
+]
+
+
+def es_to_en_times(text: str) -> str:
+    for pattern, repl in ES_REWRITES:
+        text = pattern.sub(repl, text)
+    return text
+
+
 # Wordings accepted only on some pages (D29): elsewhere "help desk" means the
 # in-person Patient Help Desk, which has no phone number.
 PAGE_ONLY_ALIASES = {
@@ -228,7 +282,9 @@ def units(lines: list[str]) -> list[str]:
     return result
 
 
-def names_for(fact_name: str, page_id: str) -> tuple[str, ...]:
+def names_for(fact_name: str, page_id: str, lang: str = "en") -> tuple[str, ...]:
+    if lang == "es":
+        return ES_NAMES.get(fact_name, ())
     page_only = tuple(a for a, pages in PAGE_ONLY_ALIASES.get(fact_name, {}).items() if page_id in pages)
     return (fact_name,) + NAME_ALIASES.get(fact_name, ()) + page_only
 
@@ -283,9 +339,15 @@ def check_phone_range(page: Page, r: PageResult) -> None:
             r.fail("b", f"{m.group()} is a real service number that is not allowed (only 911, 988, 711)")
 
 
+def page_language(page: Page) -> str:
+    return "es" if page.meta and str(page.meta.get("language", "")).strip().lower() == "es" else "en"
+
+
 def check_numbers_against_facts(page: Page, page_id: str, ctx: Context, r: PageResult) -> None:
     all_names = {f.name for facts in ctx.facts.values() for f in facts}
-    for heading, lines in sections(page.body):
+    lang = page_language(page)
+    body = es_to_en_times(page.body) if lang == "es" else page.body
+    for heading, lines in sections(body):
         section_text = heading + "\n" + "\n".join(strip_md(x) for x in lines)
         for unit in units(lines):
             matches = list(PHONE_RE.finditer(unit))
@@ -302,17 +364,20 @@ def check_numbers_against_facts(page: Page, page_id: str, ctx: Context, r: PageR
                 end = matches[i + 1].start() if i + 1 < len(matches) else len(unit)
                 segment = unit[start:end]
 
-                fact = next((f for f in known if any(mentions(segment, n) for n in names_for(f.name, page_id))), None)
+                fact = next(
+                    (f for f in known if any(mentions(segment, n) for n in names_for(f.name, page_id, lang))), None
+                )
                 if fact is None:
                     right = {f.name for f in known}
                     others = sorted(
-                        n for n in all_names - right if any(mentions(segment, a) for a in names_for(n, page_id))
+                        n for n in all_names - right if any(mentions(segment, a) for a in names_for(n, page_id, lang))
                     )
                     if others:
                         r.fail("c", f'{number} is next to "{others[0]}", but FACTS.md gives it to "{known[0].name}"')
                         continue
                     fact = next(
-                        (f for f in known if any(mentions(section_text, n) for n in names_for(f.name, page_id))), None
+                        (f for f in known if any(mentions(section_text, n) for n in names_for(f.name, page_id, lang))),
+                        None,
                     )
                     if fact is None:
                         r.fail("c", f'{number}: "{known[0].name}" is not named in its sentence or section')
@@ -407,17 +472,11 @@ def missing_planned_pages(ctx: Context, results: list[PageResult]) -> list[str]:
 # ---------------------------------------------------------------- report
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Free content checks for the FAQ pages.")
-    ap.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today(),
-                    help="date to test review_by against, YYYY-MM-DD (default: today)")
-    args = ap.parse_args(argv)
+def report(folder: Path, ctx: Context, today: dt.date) -> tuple[int, int, bool]:
+    """Print the table for one language folder. Returns (pages, failed, every planned page found)."""
+    results = [check_page(p, ctx, today) for p in page_paths(folder)]
 
-    ctx = load_context()
-    paths = page_paths()
-    results = [check_page(p, ctx, args.today) for p in paths]
-
-    print(f"Content checks: {len(results)} pages in {PAGES_DIR.relative_to(ROOT)} (today {args.today})\n")
+    print(f"Content checks: {len(results)} pages in {folder.relative_to(ROOT)} (today {today})\n")
     print("Page  " + "  ".join(f"{c:<4}" for c in CHECKS) + "  Result")
     for r in results:
         cells = "  ".join(f"{'FAIL' if c in r.failures else 'ok':<4}" for c in CHECKS)
@@ -441,8 +500,25 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\nSummary: {len(results)} pages · {len(results) - len(failed)} pass · {len(failed)} fail · "
           f"{len(warnings)} warnings · "
           f"{'every planned page found' if not missing else f'{len(missing)} planned pages missing'}")
-    return 0 if not failed and not missing else 1
+    return len(results), len(failed), not missing
 
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Free content checks for the FAQ pages.")
+    ap.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today(),
+                    help="date to test review_by against, YYYY-MM-DD (default: today)")
+    ap.add_argument("--lang", choices=("en", "es", "all"), default="all",
+                    help="which pages to check (default: both languages)")
+    args = ap.parse_args(argv)
+
+    ctx = load_context()
+    ok = True
+    for i, lang in enumerate(("en", "es") if args.lang == "all" else (args.lang,)):
+        if i:
+            print("\n" + "=" * 60 + "\n")
+        _, failed, complete = report(LANG_DIRS[lang], ctx, args.today)
+        ok = ok and not failed and complete
+    return 0 if ok else 1
 
 if __name__ == "__main__":
     sys.exit(main())

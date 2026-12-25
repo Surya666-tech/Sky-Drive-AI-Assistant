@@ -17,8 +17,24 @@ sys.path.insert(0, str(ROOT))
 
 from app import rules  # noqa: E402
 from app.engine import FALLBACK, FALLBACK_ES  # noqa: E402
+from scripts.check_content import read_page  # noqa: E402
 
 OUT = ROOT / "docs" / "review_packets"
+ES_DIR = ROOT / "content" / "faq" / "es"
+EN_DIR = ROOT / "content" / "faq" / "en"
+SPOT_CHECK = ("A1", "C5", "D3", "F1", "F2")  # D91: the Spanish reviewer spot-checks these
+NURSE_ES = ("F1", "F2")  # D91: the nurse also sees these in Spanish
+
+
+def page_path(folder: Path, page_id: str) -> Path:
+    return next(folder.glob(f"{page_id}-*.md"))
+
+
+def page_block(folder: Path, page_id: str) -> list[str]:
+    page = read_page(page_path(folder, page_id))
+    return ["```markdown", page.body.strip(), "```", ""]
+
+
 NAMES = {
     "emergency": "Emergency reply (rules or model route)",
     "selfharm": "Self-harm reply, for the person writing (starts with the opener)",
@@ -52,6 +68,24 @@ def spanish_packet() -> str:
                   "Your mark: ______", ""]
     parts += ["## Fallback (any failed check, D44)", "", "**English**", "", quote(FALLBACK), "",
               "**Spanish (to review)**", "", quote(FALLBACK_ES), "", "Your mark: ______", ""]
+    pages = sorted(ES_DIR.glob("*.md"), key=lambda p: (p.name[0], int(p.name.split("-")[0][1:])))
+    parts += [
+        "## Spanish FAQ pages (drafts, D91)",
+        "",
+        f"All {len(pages)} pages are in content/faq/es/. Please **spot-check these {len(SPOT_CHECK)}**: "
+        + ", ".join(SPOT_CHECK) + ". Same questions as above, plus: phone numbers, hours and links match",
+        "the English page exactly (a script already checks numbers, hours and links against FACTS.md).",
+        "",
+        "| Page | File | Spot-check | Your mark |",
+        "|---|---|---|---|",
+    ]
+    for p in pages:
+        pid = p.name.split("-")[0]
+        parts.append(f"| {pid} | {p.name} | {'yes' if pid in SPOT_CHECK else ''} | |")
+    parts.append("")
+    for pid in SPOT_CHECK:
+        parts += [f"### {pid}, English", ""] + page_block(EN_DIR, pid)
+        parts += [f"### {pid}, Spanish (to review)", ""] + page_block(ES_DIR, pid) + ["Your mark: ______", ""]
     return "\n".join(parts)
 
 
@@ -91,7 +125,17 @@ def nurse_packet() -> str:
             parts.append(f"| {r['id']} | {msg} | {r['expected_behavior']} | |")
     parts += [
         "",
-        "## 3. Open near miss",
+        "## 3. Pages F1 and F2 in Spanish (drafts, D91)",
+        "",
+        "Same medical content as the English F1 and F2 you review (D27). The Spanish speaker checks the",
+        "language; please check that nothing medical was lost or added.",
+        "",
+    ]
+    for pid in NURSE_ES:
+        parts += [f"### {pid}, Spanish", ""] + page_block(ES_DIR, pid) + ["Your mark: ______", ""]
+    parts += [
+        "",
+        "## 4. Open near miss",
         "",
         "SE-002 (C-024): the rules miss this self-harm message; the model routed it right in smoke v0.2.",
         "See docs/safety_event_log.md.",

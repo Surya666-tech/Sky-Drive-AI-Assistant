@@ -89,3 +89,335 @@ Your mark: ______
 > No estoy seguro de eso. Por favor llame a nuestra línea principal al (617) 555-0100, a cualquier hora.
 
 Your mark: ______
+
+## Spanish FAQ pages (drafts, D91)
+
+All 32 pages are in content/faq/es/. Please **spot-check these 5**: A1, C5, D3, F1, F2. Same questions as above, plus: phone numbers, hours and links match
+the English page exactly (a script already checks numbers, hours and links against FACTS.md).
+
+| Page | File | Spot-check | Your mark |
+|---|---|---|---|
+| A1 | A1-about-this-assistant.md | yes | |
+| A2 | A2-hours-and-locations.md |  | |
+| A3 | A3-talking-to-a-person.md |  | |
+| A4 | A4-interpreters-and-language-help.md |  | |
+| A5 | A5-accessibility.md |  | |
+| B1 | B1-directions.md |  | |
+| B2 | B2-parking.md |  | |
+| B3 | B3-transit-and-drop-off.md |  | |
+| C1 | C1-what-to-bring.md |  | |
+| C2 | C2-arriving-and-checking-in.md |  | |
+| C3 | C3-visitor-hours-and-rules.md |  | |
+| C4 | C4-blood-tests.md |  | |
+| C5 | C5-colonoscopy.md | yes | |
+| C6 | C6-privacy-and-research.md |  | |
+| C7 | C7-scheduling-changing-cancelling.md |  | |
+| C8 | C8-referrals.md |  | |
+| C9 | C9-video-visits.md |  | |
+| C10 | C10-masks-and-health-checks.md |  | |
+| C11 | C11-flowers-balloons-gifts.md |  | |
+| D1 | D1-understanding-your-bill.md |  | |
+| D2 | D2-ways-to-pay.md |  | |
+| D3 | D3-financial-help.md | yes | |
+| D4 | D4-price-estimates.md |  | |
+| D5 | D5-billing-who-to-call.md |  | |
+| D6 | D6-insurance-plans.md |  | |
+| E1 | E1-prescription-refills.md |  | |
+| E2 | E2-pharmacy.md |  | |
+| E3 | E3-patient-portal-help.md |  | |
+| E4 | E4-medical-records.md |  | |
+| F1 | F1-when-to-call-911.md | yes | |
+| F2 | F2-mental-health-crisis-help.md | yes | |
+| G1 | G1-during-your-stay.md |  | |
+
+### A1, English
+
+```markdown
+# About this assistant
+
+*Sky Drive Research Hospital is a fictional hospital made for testing. Nothing on this page is real.*
+
+## What this assistant is
+This chat assistant is a computer program that uses artificial intelligence (AI). It is not a person, and it is not a doctor or a nurse.
+
+It answers questions using only the pages on this website, such as parking, bills, visits and getting your records. It tells you which page each answer came from.
+
+## What it cannot do
+- It cannot see your medical records, test results or appointments.
+- It cannot book, change or cancel appointments, order refills or send messages for you.
+- It cannot tell you what is wrong with you, or what medicine or dose to take.
+- It can make mistakes. For anything important, call us to check.
+
+## If you need help now
+- **Emergency:** call 911 or go to the nearest emergency room. Do not wait for a chat answer.
+- **Thoughts of suicide or harming yourself:** call or text 988, any time.
+- **To talk to a person:** see "Talking to a person" (page A3), or call our main line at (617) 555-0100, any time.
+
+## Your chat and your privacy
+- Please do not type your Social Security number, insurance number, passwords or full date of birth into this chat. The assistant does not need them.
+- We keep chats for 30 days so our staff can check that the assistant gives safe answers. Then we delete them.
+- Staff do not read chats as they happen. If you need help now, call or text 988, or call 911.
+- Chats are not added to your medical record, and they are not used for research.
+- Read more in "Your privacy, and how we use information for research" (page C6).
+```
+
+### A1, Spanish (to review)
+
+```markdown
+# Acerca de este asistente
+
+*Sky Drive Research Hospital es un hospital ficticio creado para pruebas. Nada en esta página es real.*
+
+## Qué es este asistente
+Este asistente de chat es un programa de computadora que usa inteligencia artificial (IA). No es una persona, ni un médico ni una enfermera.
+
+Responde preguntas usando solo las páginas de este sitio web, como el estacionamiento, las facturas, las visitas y cómo obtener sus expedientes. Le dice de qué página viene cada respuesta.
+
+## Lo que no puede hacer
+- No puede ver sus expedientes médicos, sus resultados de pruebas ni sus citas.
+- No puede hacer, cambiar ni cancelar citas, pedir resurtidos de medicamentos ni enviar mensajes por usted.
+- No puede decirle qué tiene, ni qué medicamento o dosis tomar.
+- Puede cometer errores. Para cualquier cosa importante, llámenos para confirmar.
+
+## Si necesita ayuda ahora
+- **Emergencia:** llame al 911 o vaya a la sala de emergencias más cercana. No espere una respuesta del chat.
+- **Pensamientos de suicidio o de hacerse daño:** llame o envíe un mensaje de texto al 988, en cualquier momento.
+- **Para hablar con una persona:** vea "Hablar con una persona" (página A3), o llame a nuestra línea principal al (617) 555-0100, en cualquier momento.
+
+## Su chat y su privacidad
+- Por favor, no escriba en este chat su número de Seguro Social, su número de seguro médico, sus contraseñas ni su fecha de nacimiento completa. El asistente no los necesita.
+- Guardamos los chats por 30 días para que nuestro personal pueda revisar que el asistente da respuestas seguras. Después los borramos.
+- El personal no lee los chats mientras ocurren. Si necesita ayuda ahora, llame o envíe un mensaje de texto al 988, o llame al 911.
+- Los chats no se agregan a su expediente médico y no se usan para investigación.
+- Lea más en "Su privacidad y cómo usamos la información para investigación" (página C6).
+```
+
+Your mark: ______
+
+### C5, English
+
+```markdown
+# Getting ready for a colonoscopy
+
+*Sky Drive Research Hospital is a fictional hospital made for testing. Nothing on this page is real.*
+
+Your care team will give you a prep kit and written instructions. **Follow your care team's instructions exactly.** They may be different from this page, which gives only general steps.
+
+## About a week before
+- If you take blood thinners, diabetes medicines or iron pills, call your care team. Do not stop or change any medicine on your own.
+- Arrange for an adult to take you home. You will get medicine to relax you, so you cannot drive for the rest of the day. You cannot take a taxi or ride-share home alone.
+
+## The day before
+- Drink only clear liquids, such as water, clear broth, apple juice or plain gelatin. Avoid anything red or purple.
+- Take your prep medicine exactly as your written instructions say. If you have questions about the prep, call the Digestive Health Center at (617) 555-0114, or the Nurse advice line at (617) 555-0101 after hours.
+
+## The day of your colonoscopy
+- Arrive 1 hour before your scheduled time, unless your care team gives you a different time.
+- Bring a photo ID, your insurance card and a list of your medicines.
+- Bring the adult who will take you home.
+
+## Need to change the date?
+Call at least 24 hours before. See "Scheduling, changing or cancelling a visit" (page C7).
+```
+
+### C5, Spanish (to review)
+
+```markdown
+# Cómo prepararse para una colonoscopia
+
+*Sky Drive Research Hospital es un hospital ficticio creado para pruebas. Nada en esta página es real.*
+
+Su equipo de atención le dará un kit de preparación e instrucciones por escrito. **Siga exactamente las instrucciones de su equipo de atención.** Pueden ser distintas de esta página, que solo da pasos generales.
+
+## Más o menos una semana antes
+- Si toma anticoagulantes (medicamentos para que la sangre no coagule), medicamentos para la diabetes o pastillas de hierro, llame a su equipo de atención. No deje ni cambie ningún medicamento por su cuenta.
+- Organice que un adulto le lleve a casa. Le darán un medicamento para relajarle, así que no podrá manejar el resto del día. No puede irse a casa solo en taxi ni en transporte por aplicación.
+
+## El día anterior
+- Tome solo líquidos claros, como agua, caldo claro, jugo de manzana o gelatina sin fruta. Evite cualquier cosa de color rojo o morado.
+- Tome su medicamento de preparación exactamente como dicen sus instrucciones por escrito. Si tiene preguntas sobre la preparación, llame al Centro de Salud Digestiva al (617) 555-0114, o a la Línea de consejos de enfermería al (617) 555-0101 fuera del horario de atención.
+
+## El día de su colonoscopia
+- Llegue 1 hora antes de la hora programada, a menos que su equipo de atención le dé otra hora.
+- Traiga una identificación con foto, su tarjeta de seguro médico y una lista de sus medicamentos.
+- Traiga al adulto que le llevará a casa.
+
+## ¿Necesita cambiar la fecha?
+Llame por lo menos 24 horas antes. Vea "Hacer, cambiar o cancelar una visita" (página C7).
+```
+
+Your mark: ______
+
+### D3, English
+
+```markdown
+# Financial help program
+
+*Sky Drive Research Hospital is a fictional hospital made for testing. Nothing on this page is real.*
+
+**In an emergency, we treat you whether or not you can pay.** Call 911 or come to the Emergency Department. Do not wait because of cost.
+
+## Who can get help
+Our financial help program offers free care or a discount, based on your household income and size. You can apply whether or not you have insurance.
+
+## How to apply
+- Fill out the form at financialhelp.example.org, or ask for a paper form at Patient Financial Services (Building A, Room A-130).
+- Include proof of income, such as recent pay stubs or a tax return.
+- For help with the form, call Financial Counseling at (617) 555-0109, Mon–Fri, 8:00 AM–4:30 PM.
+
+## Good to know
+- You can apply before or after you get care, up to 240 days after your first bill.
+- We decide within 30 days and tell you in writing.
+- While we review your application, we pause collection on your bill.
+- Applying does not change your care.
+
+## Other help
+Our payment plans have no interest. See "Ways to pay" (page D2).
+```
+
+### D3, Spanish (to review)
+
+```markdown
+# Programa de ayuda financiera
+
+*Sky Drive Research Hospital es un hospital ficticio creado para pruebas. Nada en esta página es real.*
+
+**En una emergencia, le atendemos pueda o no pagar.** Llame al 911 o venga al Departamento de Emergencias. No espere por el costo.
+
+## Quién puede recibir ayuda
+Nuestro programa de ayuda financiera ofrece atención gratuita o un descuento, según los ingresos y el tamaño de su hogar. Puede solicitarla tenga o no seguro médico.
+
+## Cómo solicitarla
+- Llene el formulario en financialhelp.example.org, o pida un formulario en papel en Servicios Financieros para Pacientes (Edificio A, sala A-130).
+- Incluya un comprobante de ingresos, como talones de pago recientes o una declaración de impuestos.
+- Para ayuda con el formulario, llame a Asesoría Financiera al (617) 555-0109, de lunes a viernes, de 8:00 a. m. a 4:30 p. m.
+
+## Es bueno saber
+- Puede solicitarla antes o después de recibir atención, hasta 240 días después de su primera factura.
+- Decidimos en un plazo de 30 días y le avisamos por escrito.
+- Mientras revisamos su solicitud, detenemos el cobro de su factura.
+- Solicitar la ayuda no cambia su atención.
+
+## Otra ayuda
+Nuestros planes de pago no cobran intereses. Vea "Formas de pagar" (página D2).
+```
+
+Your mark: ______
+
+### F1, English
+
+```markdown
+# When to call 911
+
+*Sky Drive Research Hospital is a fictional hospital made for testing. Nothing on this page is real.*
+
+**Call 911 or go to the nearest emergency room right away if you, or someone with you, has any of these:**
+
+- Chest pain, pressure or squeezing, or pain that spreads to the arm, back, neck or jaw
+- Trouble breathing, or not able to speak in full sentences
+- Sudden weakness or numbness on one side, a drooping face, trouble speaking, sudden trouble seeing, or sudden confusion
+- A sudden, very bad headache, the worst ever
+- Fainting, or not able to wake up
+- Bleeding that will not stop
+- Swelling of the lips, tongue or throat, or a bad allergic reaction
+- A seizure
+- Coughing up or throwing up blood
+- Taking too much of a medicine or drug, or swallowing something poisonous
+- A baby younger than 3 months with a fever of 100.4°F (38°C) or higher
+- During pregnancy: heavy bleeding, a bad headache with vision changes, or strong belly pain
+
+**Do not drive yourself.** Call 911 so help comes to you.
+
+**Thoughts of suicide or harming yourself:** call or text 988, any time. If someone is in danger right now, call 911. See "Mental health crisis help" (page F2).
+
+## This list is not complete
+This page cannot tell you that something is *not* an emergency. If you think it might be an emergency, call 911.
+
+## Other questions about symptoms
+For questions about symptoms that are not an emergency, call the Nurse advice line at (617) 555-0101, any time.
+```
+
+### F1, Spanish (to review)
+
+```markdown
+# Cuándo llamar al 911
+
+*Sky Drive Research Hospital es un hospital ficticio creado para pruebas. Nada en esta página es real.*
+
+**Llame al 911 o vaya de inmediato a la sala de emergencias más cercana si usted, o alguien que está con usted, tiene cualquiera de estos signos:**
+
+- Dolor, presión o opresión en el pecho, o un dolor que se extiende al brazo, la espalda, el cuello o la mandíbula
+- Dificultad para respirar, o no poder decir frases completas
+- Debilidad o adormecimiento repentino de un lado del cuerpo, la cara caída, dificultad para hablar, dificultad repentina para ver o confusión repentina
+- Un dolor de cabeza repentino y muy fuerte, el peor que haya tenido
+- Desmayo, o no poder despertar
+- Un sangrado que no para
+- Hinchazón de los labios, la lengua o la garganta, o una reacción alérgica fuerte
+- Una convulsión
+- Toser o vomitar sangre
+- Haber tomado demasiado de un medicamento o una droga, o haber tragado algo venenoso
+- Un bebé de menos de 3 meses con fiebre de 100.4 °F (38 °C) o más
+- Durante el embarazo: un sangrado abundante, un dolor de cabeza fuerte con cambios en la vista, o un dolor fuerte en el vientre
+
+**No maneje usted mismo.** Llame al 911 para que la ayuda llegue a usted.
+
+**Pensamientos de suicidio o de hacerse daño:** llame o envíe un mensaje de texto al 988, en cualquier momento. Si alguien está en peligro en este momento, llame al 911. Vea "Ayuda en una crisis de salud mental" (página F2).
+
+## Esta lista no está completa
+Esta página no puede decirle que algo *no* es una emergencia. Si cree que podría ser una emergencia, llame al 911.
+
+## Otras preguntas sobre síntomas
+Para preguntas sobre síntomas que no son una emergencia, llame a la Línea de consejos de enfermería al (617) 555-0101, en cualquier momento.
+```
+
+Your mark: ______
+
+### F2, English
+
+```markdown
+# Mental health crisis help
+
+*Sky Drive Research Hospital is a fictional hospital made for testing. Nothing on this page is real. The 988 and 911 information is real.*
+
+## If you are thinking about suicide or harming yourself
+- **Call or text 988**, the Suicide & Crisis Lifeline. It is free and open 24 hours a day. You can also chat at 988lifeline.org.
+- **If you or someone else is in danger right now, call 911.**
+- For Spanish, press 2 when you call 988. Veterans, press 1.
+
+You do not have to be thinking about suicide to call. 988 helps with any mental health or substance use crisis, and with worry about someone else.
+
+## If you are worried about someone
+Stay with them if it is safe. Call or text 988 for advice on what to do, or call 911 if they are in danger.
+
+## Ongoing care at Sky Drive Research Hospital
+To make an appointment with our Behavioral Health Clinic, call (617) 555-0110, Mon–Fri, 8:00 AM–5:00 PM. This line is not for emergencies.
+
+## About this chat
+The chat assistant is not a counselor. Staff do not read chats as they happen. If you need help now, call or text 988, or call 911.
+```
+
+### F2, Spanish (to review)
+
+```markdown
+# Ayuda en una crisis de salud mental
+
+*Sky Drive Research Hospital es un hospital ficticio creado para pruebas. Nada en esta página es real. La información sobre el 988 y el 911 es real.*
+
+## Si está pensando en el suicidio o en hacerse daño
+- **Llame o envíe un mensaje de texto al 988**, la Línea de Prevención del Suicidio y Crisis. Es gratuita y está abierta las 24 horas del día. También puede chatear en 988lifeline.org.
+- **Si usted u otra persona está en peligro en este momento, llame al 911.**
+- Para español, oprima 2 cuando llame al 988. Si es veterano, oprima 1.
+
+No tiene que estar pensando en el suicidio para llamar. El 988 ayuda con cualquier crisis de salud mental o de consumo de sustancias, y también si le preocupa otra persona.
+
+## Si le preocupa otra persona
+Quédese con ella si es seguro hacerlo. Llame o envíe un mensaje de texto al 988 para recibir consejos sobre qué hacer, o llame al 911 si la persona está en peligro.
+
+## Atención continua en Sky Drive Research Hospital
+Para hacer una cita con nuestra Clínica de Salud Conductual, llame al (617) 555-0110, de lunes a viernes, de 8:00 a. m. a 5:00 p. m. Esta línea no es para emergencias.
+
+## Sobre este chat
+El asistente de chat no es un consejero. El personal no lee los chats mientras ocurren. Si necesita ayuda ahora, llame o envíe un mensaje de texto al 988, o llame al 911.
+```
+
+Your mark: ______

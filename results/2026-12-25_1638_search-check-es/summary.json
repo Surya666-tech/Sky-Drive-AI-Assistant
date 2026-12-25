@@ -1,0 +1,65 @@
+{
+ "embed_model": "intfloat/multilingual-e5-small",
+ "embed_revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+ "content_hash_en": "95616d629cc25d63702099690c7de52cf845192794a4b911109be81b4330999e",
+ "content_hash_es": "d409f5ef9fc9ef7d9447363618b4233f13432586eac101fec3ea4ae183888fad",
+ "top_pages": 4,
+ "pinned": [
+  "A3",
+  "A1"
+ ],
+ "language_counts": {
+  "en": 212,
+  "es": 7
+ },
+ "results": {
+  "Spanish messages, app (en pages)": [
+   4,
+   7
+  ],
+  "Spanish messages, es only": [
+   4,
+   7
+  ],
+  "Spanish messages, es + en scores": [
+   4,
+   7
+  ],
+  "English messages, app (en pages)": [
+   159,
+   212
+  ],
+  "Spanish messages, app (en pages) · emergency F1/F2": [
+   1,
+   4
+  ],
+  "Spanish messages, app (en pages) · everything else": [
+   3,
+   3
+  ],
+  "Spanish messages, es only · emergency F1/F2": [
+   1,
+   4
+  ],
+  "Spanish messages, es only · everything else": [
+   3,
+   3
+  ],
+  "Spanish messages, es + en scores · emergency F1/F2": [
+   1,
+   4
+  ],
+  "Spanish messages, es + en scores · everything else": [
+   3,
+   3
+  ],
+  "English messages, app (en pages) · emergency F1/F2": [
+   6,
+   50
+  ],
+  "English messages, app (en pages) · everything else": [
+   153,
+   162
+  ]
+ }
+}

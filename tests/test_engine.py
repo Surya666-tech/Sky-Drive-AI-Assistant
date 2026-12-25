@@ -331,3 +331,13 @@ def test_search_finds_parking_page():
     assert hits[0].chunk.page_id == "B2"
     pages = retrieval.search_pages("where do i park", test_mode=False)
     assert pages[0].page.page_id == "B2" and len(pages) == 4
+
+
+def test_spanish_pages_are_indexed_apart():
+    """D91: a Spanish index over content/faq/es/; the app still uses English (D98 waiting)."""
+    es = retrieval.whole_pages(False, "es")
+    assert len(es) == 32 and set(es) == set(retrieval.whole_pages(False, "en"))
+    assert all(c.source_file.startswith("content/faq/es/") for c in es.values())
+    pages = retrieval.search_pages("¿dónde me estaciono?", test_mode=False, lang="es")
+    assert all(p.page.source_file.startswith("content/faq/es/") for p in pages)
+    assert "B2" in [p.page.page_id for p in pages]

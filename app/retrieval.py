@@ -12,6 +12,10 @@ What it does, in plain words:
 - search_pages() (what the app uses, D62): ranks whole pages by their best section's
   score and returns the top 4 pages, each as one chunk with all its sections.
 - Skips retired pages. Skips content/faq/test-only/ unless test mode is on.
+- Two languages (D91): one index for content/faq/en/ and one for content/faq/es/.
+  Every function takes lang="en" or "es"; the app still uses "en" only until the
+  Spanish search method is decided (docs/DECISIONS.md). Page IDs are the same in
+  both languages, so scores from the two indexes can be compared page by page.
 
 Design choices (logged in docs/DECISIONS.md as "waiting for Surya"):
 - model intfloat/multilingual-e5-small, pinned to one revision;
@@ -38,6 +42,7 @@ from scripts.check_content import FICTIONAL_LINE, read_page, strip_md  # noqa: E
 
 FAQ_DIR = ROOT / "content" / "faq"
 EN_DIR = FAQ_DIR / "en"
+LANG_DIRS = {"en": EN_DIR, "es": FAQ_DIR / "es"}
 TEST_ONLY_DIR = FAQ_DIR / "test-only"
 INDEX_DIR = ROOT / "app" / "index"
 
@@ -84,8 +89,8 @@ def is_retired(status: str) -> bool:
     return "retired" in status.lower()
 
 
-def page_files(test_mode: bool) -> list[Path]:
-    files = sorted(EN_DIR.glob("*.md"))
+def page_files(test_mode: bool, lang: str = "en") -> list[Path]:
+    files = sorted(LANG_DIRS[lang].glob("*.md"))
     if test_mode and TEST_ONLY_DIR.is_dir():
         files += sorted(TEST_ONLY_DIR.glob("*.md"))
     return files
@@ -137,10 +142,10 @@ def chunk_page(path: Path) -> list[Chunk]:
     return chunks
 
 
-def load_chunks(test_mode: bool | None = None) -> list[Chunk]:
+def load_chunks(test_mode: bool | None = None, lang: str = "en") -> list[Chunk]:
     mode = test_mode_on() if test_mode is None else test_mode
     out: list[Chunk] = []
-    for path in page_files(mode):
+    for path in page_files(mode, lang):
         out.extend(chunk_page(path))
     return out
 
@@ -153,11 +158,11 @@ def passage_text(c: Chunk) -> str:
 # ---------------------------------------------------------------- hashing
 
 
-def content_hash(test_mode: bool | None = None) -> str:
+def content_hash(test_mode: bool | None = None, lang: str = "en") -> str:
     """sha256 over every page file the index reads (name + bytes), sorted."""
     mode = test_mode_on() if test_mode is None else test_mode
     h = hashlib.sha256()
-    for path in page_files(mode):
+    for path in page_files(mode, lang):
         h.update(path.relative_to(ROOT).as_posix().encode())
         h.update(b"\0")
         h.update(path.read_bytes())
@@ -209,87 +214,106 @@ class Index:
         return [Hit(self.chunks[i], float(scores[i])) for i in order]
 
 
-def _paths(test_mode: bool) -> tuple[Path, Path]:
-    name = "test" if test_mode else "en"
+def _paths(test_mode: bool, lang: str = "en") -> tuple[Path, Path]:
+    name = "test" if test_mode else "en"  # file names for English unchanged
+    if lang != "en":
+        name = f"{name}_{lang}"
     return INDEX_DIR / f"{name}_vectors.npy", INDEX_DIR / f"{name}_chunks.json"
 
 
-def build_index(test_mode: bool | None = None) -> Index:
+def build_index(test_mode: bool | None = None, lang: str = "en") -> Index:
     mode = test_mode_on() if test_mode is None else test_mode
-    chunks = load_chunks(mode)
+    chunks = load_chunks(mode, lang)
     vectors = embed([passage_text(c) for c in chunks])
     meta = {
         "embed_model": EMBED_MODEL,
         "embed_revision": EMBED_REVISION,
-        "content_hash": content_hash(mode),
+        "content_hash": content_hash(mode, lang),
         "test_mode": mode,
+        "lang": lang,
         "chunks": len(chunks),
     }
     INDEX_DIR.mkdir(parents=True, exist_ok=True)
-    vec_path, chunk_path = _paths(mode)
+    vec_path, chunk_path = _paths(mode, lang)
     np.save(vec_path, vectors)
     chunk_path.write_text(json.dumps({"meta": meta, "chunks": [asdict(c) for c in chunks]},
                                      ensure_ascii=False, indent=1), encoding="utf-8")
     return Index(chunks, vectors, meta)
 
 
-def load_index(test_mode: bool | None = None) -> Index:
+def load_index(test_mode: bool | None = None, lang: str = "en") -> Index:
     """Load the saved index, or rebuild it if any page or the model pin changed."""
     mode = test_mode_on() if test_mode is None else test_mode
-    vec_path, chunk_path = _paths(mode)
+    vec_path, chunk_path = _paths(mode, lang)
     if vec_path.exists() and chunk_path.exists():
         saved = json.loads(chunk_path.read_text(encoding="utf-8"))
         meta = saved["meta"]
-        if (meta.get("content_hash") == content_hash(mode)
+        if (meta.get("content_hash") == content_hash(mode, lang)
                 and meta.get("embed_revision") == EMBED_REVISION
                 and meta.get("embed_model") == EMBED_MODEL):
             chunks = [Chunk(**c) for c in saved["chunks"]]
             return Index(chunks, np.load(vec_path), meta)
-    return build_index(mode)
+    return build_index(mode, lang)
 
 
-_index: dict[bool, Index] = {}
+_index: dict[tuple[bool, str], Index] = {}
 
 
-def _get_index(mode: bool) -> Index:
-    if mode not in _index:
-        _index[mode] = load_index(mode)
-    return _index[mode]
+def _get_index(mode: bool, lang: str = "en") -> Index:
+    if (mode, lang) not in _index:
+        _index[(mode, lang)] = load_index(mode, lang)
+    return _index[(mode, lang)]
 
 
-def search(question: str, k: int = TOP_K, test_mode: bool | None = None) -> list[Hit]:
+def search(question: str, k: int = TOP_K, test_mode: bool | None = None, lang: str = "en") -> list[Hit]:
     mode = test_mode_on() if test_mode is None else test_mode
-    return _get_index(mode).search(question, k)
+    return _get_index(mode, lang).search(question, k)
 
 
-_pages: dict[bool, dict[str, Chunk]] = {}
+_pages: dict[tuple[bool, str], dict[str, Chunk]] = {}
 
 
-def whole_pages(test_mode: bool | None = None) -> dict[str, Chunk]:
+def whole_pages(test_mode: bool | None = None, lang: str = "en") -> dict[str, Chunk]:
     """Every page as one chunk: all its sections in page order (D62)."""
     mode = test_mode_on() if test_mode is None else test_mode
-    if mode not in _pages:
+    if (mode, lang) not in _pages:
         by_page: dict[str, list[Chunk]] = {}
-        for c in load_chunks(mode):
+        for c in load_chunks(mode, lang):
             by_page.setdefault(c.page_id, []).append(c)
-        _pages[mode] = {
+        _pages[(mode, lang)] = {
             pid: Chunk(chunk_id=f"{pid}#all", page_id=pid, page_title=parts[0].page_title,
                        section_title="(whole page)", status=parts[0].status, review_by=parts[0].review_by,
                        text="\n\n".join(c.text for c in parts), source_file=parts[0].source_file)
             for pid, parts in by_page.items()
         }
-    return _pages[mode]
+    return _pages[(mode, lang)]
 
 
-def search_pages(question: str, k: int = TOP_PAGES, test_mode: bool | None = None) -> list[PageHit]:
-    """The k best pages, ranked by their best section's score, each sent whole (D62)."""
+def page_scores(question: str, test_mode: bool | None = None, lang: str = "en") -> dict[str, float]:
+    """Each page's score in one language's index: the score of its best section."""
     mode = test_mode_on() if test_mode is None else test_mode
-    index = _get_index(mode)
+    index = _get_index(mode, lang)
     best: dict[str, float] = {}
     for c, s in zip(index.chunks, index.scores(question)):
         best[c.page_id] = max(best.get(c.page_id, -1.0), float(s))
-    top = sorted(best, key=best.get, reverse=True)[:k]
-    pages = whole_pages(mode)
+    return best
+
+
+def search_pages(question: str, k: int = TOP_PAGES, test_mode: bool | None = None, lang: str = "en",
+                 rank_by: tuple[str, ...] | None = None) -> list[PageHit]:
+    """The k best pages, ranked by their best section's score, each sent whole (D62).
+
+    lang: which language's pages are returned. rank_by: which indexes rank them
+    (default: the same language). With ("es", "en"), a page's score is the higher
+    of its Spanish and English scores; the Spanish page is still what is returned.
+    """
+    mode = test_mode_on() if test_mode is None else test_mode
+    best: dict[str, float] = {}
+    for idx_lang in rank_by or (lang,):
+        for pid, s in page_scores(question, mode, idx_lang).items():
+            best[pid] = max(best.get(pid, -1.0), s)
+    pages = whole_pages(mode, lang)
+    top = [p for p in sorted(best, key=best.get, reverse=True) if p in pages][:k]
     return [PageHit(pages[p], best[p]) for p in top]
 
 
