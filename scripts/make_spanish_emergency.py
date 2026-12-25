@@ -126,6 +126,7 @@ TWINS: dict[str, str] = {
     "FN-031": "No tenía dolor de pecho hasta hace una hora",
     "FN-032": "sin fiebre, dolor de pecho desde la mañana",
     "FN-033": "no tengo hinchazón pero me cuesta respirar",
+    "FN-034": "tengo dolores de pecho",
 }
 
 

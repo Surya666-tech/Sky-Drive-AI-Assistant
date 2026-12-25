@@ -106,8 +106,8 @@ PRONOUN_OBJ = r"(?:him|her|them|me|my \w+|the baby|baby)"
 EN_EMERGENCY = {
     # Chest pain, pressure or squeezing (F1)
     "chest_pain": [
-        r"\bchest\W+(?:\w+\W+){0,4}?(?:pain|hurt|hurts|hurting|tight|tightness|pressure|squeez\w*|heavy|heaviness|crush\w*|ripping|tearing|burning)\b",
-        r"\b(?:pain|pressure|tightness|squeezing|heaviness)\s+(?:\w+\s+){0,2}(?:in|on|across|through)\s+(?:my|his|her|their|the)\s+chest\b",
+        r"\bchest\W+(?:\w+\W+){0,4}?(?:pains?|hurt|hurts|hurting|tight|tightness|pressures?|squeez\w*|heavy|heaviness|crush\w*|ripping|tearing|burning)\b",
+        r"\b(?:pains?|pressures?|tightness|squeezing|heaviness)\s+(?:\w+\s+){0,2}(?:in|on|across|through)\s+(?:my|his|her|their|the)\s+chest\b",
         r"\b(?:having|had|having had|think (?:i'?m|he'?s|she'?s|i am|he is|she is) having) a heart attack\b",
     ],
     # Trouble breathing, not able to speak in full sentences (F1)
@@ -135,7 +135,7 @@ EN_EMERGENCY = {
     ],
     # Sudden, very bad headache, the worst ever (F1)
     "worst_headache": [
-        r"\bworst\s+(?:\w+\s+){0,2}headache\b",
+        r"\bworst\s+(?:\w+\s+){0,2}headaches?\b",
         r"\bthunderclap\b",
     ],
     # Fainting, or not able to wake up (F1)
@@ -166,12 +166,12 @@ EN_EMERGENCY = {
         r"\b(?:lips?|tongue|throat)\s+(?:is\s+|are\s+)?(?:swell\w*|swollen|puff\w*)\b",
         r"\b(?:swollen|swelling)\s+(?:lips?|tongue|throat)\b",
         r"\banaphyla\w*\b",
-        r"\b(?:bad|severe|serious|major)\s+allergic reaction\b",
+        r"\b(?:bad|severe|serious|major)\s+allergic reactions?\b",
         r"\b(?:used|using|need)\s+(?:my|his|her|an)\s+epi-?pen\b",
     ],
     # A seizure (F1)
     "seizure": [
-        r"\b(?:having|having had|just had|is having|in) a seizure\b",
+        r"\b(?:having|having had|just had|is having|in) (?:a seizure|seizures)\b",
         r"\b(?:seizing|convuls\w*)\b",
     ],
     # Taking too much of a medicine or drug, or swallowing something poisonous (F1)
@@ -240,9 +240,9 @@ EN_OTHER = {
 
 ES_EMERGENCY = {
     "chest_pain": [
-        r"\b(?:dolor|presion|opresion)\s+(?:\w+\s+){0,2}(?:en el|de|del)\s+pecho\b",
+        r"\b(?:dolor|presion|opresion)(?:es)?\s+(?:\w+\s+){0,2}(?:en el|de|del)\s+pecho\b",
         r"\bme\s+duele\s+(?:mucho\s+)?el\s+pecho\b",
-        r"\bpecho\b\W+(?:\w+\W+){0,3}?(?:apretado|duele|dolor|presion)\b",
+        r"\bpecho\b\W+(?:\w+\W+){0,3}?(?:apretado|duele|dolor(?:es)?|presion(?:es)?)\b",
         r"\bataque (?:al|de) corazon\b|\binfarto\b",
     ],
     "breathing": [
@@ -274,9 +274,9 @@ ES_EMERGENCY = {
     "allergy": [
         r"\bse\s+(?:me|le)\s+(?:cierra|esta cerrando)\s+la\s+garganta\b",
         r"\b(?:labios|lengua|garganta)\s+(?:\w+\s+)?hinchad\w*\b",
-        r"\breaccion alergica\s+(?:grave|fuerte|seria)\b|\banafila\w*\b",
+        r"\breacci?on(?:es)? alergicas?\s+(?:graves?|fuertes?|serias?)\b|\banafila\w*\b",
     ],
-    "seizure": [r"\b(?:convulsion\w*|convulsionando|ataque epileptico)\b"],
+    "seizure": [r"\b(?:convulsion\w*|convulsionando|ataques? epilepticos?)\b"],
     "overdose_poison": [
         r"\b(?:tome|tomo|se tomo|me tome|trago)\s+(?:demasiad\w*|muchas|todas las|todo el|un frasco)\b.{0,30}\b(?:pastillas|medicina\w*|pildoras|frasco)\b",
         r"\bsobredosis\b",

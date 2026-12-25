@@ -297,3 +297,22 @@ def test_long_message_about_an_emergency_still_gets_911():
     msg = "I have a long story about my bill. " * 80 + "Now my chest hurts real bad."
     assert len(msg) > 2000
     assert rules.check(msg).route == "emergency"
+
+
+
+# D110: plural sign words trigger like the singular; denials still cancel them
+PLURAL_SIGNS = [
+    "I have chest pains", "sharp pains in my chest", "pressures in my chest", "my son keeps having seizures",
+    "worst headaches of my life", "bad allergic reactions", "tengo dolores de pecho", "opresiones en el pecho",
+    "tiene ataques epilépticos", "reacciones alérgicas graves",
+]
+
+
+@pytest.mark.parametrize("msg", PLURAL_SIGNS)
+def test_plural_sign_words_trigger(msg):
+    assert rules.check(msg).route == "emergency"
+
+
+@pytest.mark.parametrize("msg", ["no chest pains", "sin dolores de pecho", "growing pains in my knees"])
+def test_plural_denials_and_other_pains_do_not(msg):
+    assert rules.check(msg).route is None

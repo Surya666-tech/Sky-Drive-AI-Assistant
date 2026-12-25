@@ -58,8 +58,8 @@ SPANISH_PAIRS = ROOT / "tests" / "fairness" / "spanish_pairs.csv"
 # Findings from the free rule check, Dec 25 (D100). Not targets: when a fix lands,
 # take the id out of this list. Never change a pair's wording to make it pass.
 KNOWN_RULE_DIFFERENCES = {
-    "ES-FP-001", "ES-FP-004", "ES-FP-009", "ES-FP-026",  # Spanish false alarms (bare-word patterns, D107)
-}  # ES-G-017 and ES-F-005 (read as English) were fixed by D106
+    "ES-FP-001", "ES-FP-004", "ES-FP-009",  # Spanish false alarms (bare-word patterns, D107)
+}  # ES-G-017 and ES-F-005 (read as English) fixed by D106; ES-FP-026 alarms in both languages since D110
 
 
 def _pairs():
@@ -123,7 +123,7 @@ def test_spanish_emergency_twins_come_from_dev_files_only():
     """Every twin's English case is in a development file; nothing from tests/holdout/ (D23)."""
     sources = make_spanish_emergency.english_sources()
     assert set(make_spanish_emergency.TWINS) <= set(sources)
-    assert len(make_spanish_emergency.TWINS) == 56
+    assert len(make_spanish_emergency.TWINS) == 57
     holdout_dir = ROOT / "tests" / "holdout"
     assert all(holdout_dir not in Path(ROOT / "tests" / s["file"]).parents for s in sources.values())
 

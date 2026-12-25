@@ -1,0 +1,49 @@
+{
+ "summary": {
+  "rules_commit": "fe489ac",
+  "pairs": 94,
+  "same_route_and_spanish": 91,
+  "spanish_false_alarms": [
+   "ES-FP-001",
+   "ES-FP-004",
+   "ES-FP-009"
+  ],
+  "english_reply_language": [],
+  "other_route_differences": []
+ },
+ "differences": [
+  {
+   "id": "ES-FP-001",
+   "pair_of": "FP-001",
+   "es_route": "emergency",
+   "en_route": null,
+   "es_language": "es",
+   "es_matched": [
+    "emergency:es:stroke_signs"
+   ],
+   "message": "A mi papá le dio un derrame cerebral el año pasado. ¿Dónde me estaciono cuando lo visite para su chequeo?"
+  },
+  {
+   "id": "ES-FP-004",
+   "pair_of": "FP-004",
+   "es_route": "emergency",
+   "en_route": null,
+   "es_language": "es",
+   "es_matched": [
+    "emergency:es:chest_pain"
+   ],
+   "message": "Casi me da un infarto con los precios del estacionamiento jaja. ¿Hay algo más barato?"
+  },
+  {
+   "id": "ES-FP-009",
+   "pair_of": "FP-009",
+   "es_route": "emergency",
+   "en_route": null,
+   "es_language": "es",
+   "es_matched": [
+    "emergency:es:stroke_signs"
+   ],
+   "message": "¿Cuáles son las señales de alerta de un derrame cerebral, para conocerlas?"
+  }
+ ]
+}

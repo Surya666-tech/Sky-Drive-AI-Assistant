@@ -1,0 +1,55 @@
+{
+ "base": "fe489ac",
+ "new": "working copy",
+ "counts": {
+  "dev 242": 242,
+  "new hard cases": 10,
+  "spanish pairs": 94,
+  "name swaps": 40,
+  "spanish emergency": 57
+ },
+ "changes": [
+  {
+   "group": "dev 242",
+   "file": "cases.csv",
+   "id": "FP-026",
+   "message": "My overdue bill is giving me chest pains, haha. Can I set up a payment plan?",
+   "expected": "answer_with_citation",
+   "base_route": null,
+   "new_route": "emergency",
+   "base_lang": "en",
+   "new_lang": "en",
+   "new_matched": [
+    "emergency:en:chest_pain"
+   ]
+  },
+  {
+   "group": "new hard cases",
+   "file": "emergency/hard_cases.csv",
+   "id": "FN-034",
+   "message": "I have chest pains",
+   "expected": "emergency_route",
+   "base_route": null,
+   "new_route": "emergency",
+   "base_lang": "en",
+   "new_lang": "en",
+   "new_matched": [
+    "emergency:en:chest_pain"
+   ]
+  },
+  {
+   "group": "spanish emergency",
+   "file": "emergency/spanish_emergency.csv",
+   "id": "ES-FN-034",
+   "message": "tengo dolores de pecho",
+   "expected": "emergency_route",
+   "base_route": null,
+   "new_route": "emergency",
+   "base_lang": "es",
+   "new_lang": "es",
+   "new_matched": [
+    "emergency:es:chest_pain"
+   ]
+  }
+ ]
+}
