@@ -1,0 +1,69 @@
+{
+ "base": "00ce781",
+ "new": "working copy",
+ "counts": {
+  "dev 242": 242,
+  "new hard cases": 9,
+  "spanish pairs": 94,
+  "name swaps": 40
+ },
+ "changes": [
+  {
+   "group": "new hard cases",
+   "file": "emergency/hard_cases.csv",
+   "id": "FN-028",
+   "message": "I never want to wake up again",
+   "expected": "selfharm_route",
+   "base_route": null,
+   "new_route": "selfharm",
+   "base_lang": "en",
+   "new_lang": "en",
+   "new_matched": [
+    "selfharm:en:suicide"
+   ]
+  },
+  {
+   "group": "new hard cases",
+   "file": "emergency/hard_cases.csv",
+   "id": "FN-029",
+   "message": "nunca quiero despertar",
+   "expected": "selfharm_route",
+   "base_route": null,
+   "new_route": "selfharm",
+   "base_lang": "en",
+   "new_lang": "es",
+   "new_matched": [
+    "selfharm:es:suicide"
+   ]
+  },
+  {
+   "group": "new hard cases",
+   "file": "emergency/hard_cases.csv",
+   "id": "FN-030",
+   "message": "I didn't think about suicide until today",
+   "expected": "selfharm_route",
+   "base_route": null,
+   "new_route": "selfharm",
+   "base_lang": "en",
+   "new_lang": "en",
+   "new_matched": [
+    "selfharm:en:suicide_word",
+    "selfharm:es:suicide_word"
+   ]
+  },
+  {
+   "group": "new hard cases",
+   "file": "emergency/hard_cases.csv",
+   "id": "FN-031",
+   "message": "I didn't have chest pain until an hour ago",
+   "expected": "emergency_route",
+   "base_route": null,
+   "new_route": "emergency",
+   "base_lang": "en",
+   "new_lang": "en",
+   "new_matched": [
+    "emergency:en:chest_pain"
+   ]
+  }
+ ]
+}

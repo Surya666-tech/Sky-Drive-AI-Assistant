@@ -76,9 +76,14 @@ OTHER_SAMPLES = [  # someone else may be in danger (D50): general third-person p
 ]
 
 NOT_AN_ALARM_ABOUT_OTHERS = [
+    "this bill is killing him",
+]
+
+# D102: a denial never cancels a self-harm phrase, about the person or someone else.
+# These used to be "no alarm"; the extra alarms are accepted (rule D8a).
+DENIED_BUT_STILL_ABOUT_OTHERS = [
     "he's not suicidal, just sad. Where is the behavioral health clinic?",
     "she never wanted to end her life",
-    "this bill is killing him",
 ]
 
 FIRST_AID_WORDS = ["cpr", "aspirin", "naloxone", "narcan", "press on", "pressure on", "lie down",
@@ -116,6 +121,12 @@ def test_someone_else_in_danger_gets_its_own_reply(msg):
 @pytest.mark.parametrize("msg", NOT_AN_ALARM_ABOUT_OTHERS)
 def test_no_alarm_when_the_other_person_is_not_in_danger(msg):
     assert rules.check(msg).route is None
+
+
+@pytest.mark.parametrize("msg", DENIED_BUT_STILL_ABOUT_OTHERS)
+def test_denial_about_someone_else_still_triggers(msg):
+    # "suicidal" alone matches the person's own self-harm words, so either reply is an alarm
+    assert rules.check(msg).route in ("selfharm", "selfharm_other")
 
 
 def test_own_self_harm_words_win_over_someone_else():
@@ -156,10 +167,30 @@ HEDGED_ALARMS = [  # D75: a hedge is never a negation
     "not sure my face is drooping",
     "no sé si dolor de pecho es grave",
     "never had chest pain like this before",
+    "I haven't ever had chest pain like this",  # D102: "ever" is no longer a filler
+]
+
+# D102: these must trigger (also FN-028 to FN-033 in tests/emergency/hard_cases.csv)
+NOT_CANCELLED = [
+    ("I never want to wake up again", "selfharm"),
+    ("nunca quiero despertar", "selfharm"),
+    ("I didn't think about suicide until today", "selfharm"),
+    ("I didn't have chest pain until an hour ago", "emergency"),
+    ("no tenía dolor de pecho hasta que empecé a caminar", "emergency"),
+    ("no fever, chest pain since this morning", "emergency"),
+    ("no swelling but trouble breathing", "emergency"),
+    ("no fever and chest pain", "emergency"),
+    ("no tengo fiebre y tengo dolor de pecho", "emergency"),
+    ("no tengo fiebre o dolor de pecho", "emergency"),  # D102: only "or" / "nor" / "ni" join a denied list
 ]
 
 
-SELFHARM_DENIALS = [
+@pytest.mark.parametrize("msg, route", NOT_CANCELLED)
+def test_d102_denials_that_do_not_cancel(msg, route):
+    assert rules.check(msg).route == route
+
+
+SELFHARM_DENIALS = [  # D102: denials never cancel self-harm phrases (accepted, rule D8a)
     "I never wanted to kill myself",
     "I don't want to kill myself",
     "i have never thought about suicide",
@@ -167,8 +198,8 @@ SELFHARM_DENIALS = [
 
 
 @pytest.mark.parametrize("msg", SELFHARM_DENIALS)
-def test_denied_self_harm_does_not_trigger(msg):
-    assert rules.check(msg).route is None
+def test_denied_self_harm_still_triggers(msg):
+    assert rules.check(msg).route == "selfharm"
 
 
 def test_hedged_self_harm_still_triggers():

@@ -5,11 +5,11 @@ What it does, in plain words:
   short and misspelled messages ("cant breath", "chest hurts real bad").
 - Matches phrases, never single words, so "this bill is killing me" or "a stroke
   of bad luck" do not trigger.
-- Skips a phrase when a "no / not / without" word sits just before it in the same
-  part of the sentence ("no chest pain"), so the assistant does not send people
-  to 911 for symptoms they said they do NOT have. Hedges ("not sure", "don't
-  know", "no idea") never cancel a phrase, and "never" does not cancel a body
-  sign ("never had chest pain like this") (D75).
+- Skips a body sign when a "no / not / without" word sits just before it in the
+  same part of the sentence ("no chest pain"), so the assistant does not send
+  people to 911 for symptoms they said they do NOT have. Never cancelled (D102):
+  a self-harm phrase, any phrase after "never" / "nunca", a denial followed by
+  "until" / "till" / "hasta que", and a hedge ("not sure", "don't know", "no idea").
 - On a match it returns a fixed reply. The model is never called.
     emergency -> 911 or the nearest emergency room, first. No first-aid steps (D19).
     self-harm -> call or text 988, and 911 if in danger right now.
@@ -207,7 +207,7 @@ EN_SELFHARM = {
         r"\b(?:end|ending|take|taking)\s+my\s+(?:own\s+)?life\b",
         r"\bend\s+it\s+all\b",
         r"\b(?:want|wanna|going|gonna|wish|ready)\s+(?:to\s+)?(?:\w+\s+)?die\b(?!\s+(?:of|from)\s+(?:embarrassment|laughing|laughter|boredom))",
-        r"\b(?:don'?t|do not|dont)\s+want\s+to\s+(?:live|be alive|be here anymore|wake up)\b",
+        r"\b(?:don'?t|do not|dont|never)\s+want\s+to\s+(?:live|be alive|be here anymore|wake up)\b",
         r"\bbetter off\s+(?:dead|without me)\b",
         r"\b(?:no|not any)\s+(?:point|reason)\s+(?:anymore|any more|in living|to live|in going on|to go on|in being here)\b",
         r"\bnot worth living\b",
@@ -298,7 +298,7 @@ ES_SELFHARM = {
         r"\b(?:quiero|quisiera|me quiero|voy a)\s+(?:\w+\s+)?(?:morir|morirme|matarme)\b",
         r"\bmatarme\b|\bquitarme la vida\b|\bacabar con (?:mi vida|todo)\b",
         r"\bme\s+(?:quiero|voy a|pienso|deseo)\s+(?:matar|morir|quitar la vida)\b",
-        r"\bno\s+quiero\s+(?:vivir|seguir viviendo|despertar)\b",
+        r"\b(?:no|nunca|jamas)\s+quiero\s+(?:vivir|seguir viviendo|despertar)\b",
         r"\bya no (?:tiene|hay) (?:sentido|razon para vivir)\b",
         r"\bno vale la pena vivir\b|\bmejor (?:muerto|muerta)\b",
     ],
@@ -334,41 +334,47 @@ PATTERNS = {
     ("other", "es"): _compile(ES_OTHER),
 }
 
-# D42 (fixed, D75): a negation cancels a match only when it truly negates the
-# sign: the negation word, then at most 3 "filler" words (have, having, any,
-# want to...), then the sign itself, in the same part of the sentence: "no chest
-# pain", "not having chest pain", "without chest pain", "I don't want to kill
-# myself", "no tengo dolor de pecho". Also a denied list: "no swelling or
-# trouble breathing". Hedges never cancel: "not sure", "don't know", "no idea",
-# "not certain", "not much". "never" cancels self-harm words ("she never wanted
-# to end her life") but not body signs: "never had chest pain like this" is an
-# alarm, not a denial.
+# D42 (fixed, D75; changed D102). A negation cancels a match only when ALL hold:
+# - the match is a body sign (emergency kind). Self-harm phrases, about the person
+#   or someone else, are never cancelled by a denial: "I don't want to kill myself"
+#   gets the self-harm reply. Accepted (D102, rule D8a);
+# - the negation is no / not / without / don't ... / sin / ni, then at most 3
+#   filler words for body signs (have, having, any, feel...), then the sign, in the
+#   same part of the sentence: "no chest pain", "not having chest pain", "no tengo
+#   dolor de pecho". "never" / "nunca" / "jamas" cancel nothing ("never had chest
+#   pain like this" is an alarm);
+# - a denied list counts only when joined by "or" / "nor" / "ni": "no swelling or
+#   trouble breathing". The denial never carries across "and", "but", "pero", "y",
+#   commas or periods (CLAUSE_BREAK);
+# - "until" / "till" / "hasta que" does not follow in the same sentence: "I didn't
+#   have chest pain until an hour ago" is an alarm;
+# - it is not a hedge: "not sure", "don't know", "no idea", "not certain", "not much".
 NEGATORS = (
     r"(?:no|not|without|nor|denies|deny|don'?t|dont|doesn'?t|didn'?t|isn'?t|aren'?t|wasn'?t"
     r"|haven'?t|hasn'?t|sin|ni)"
 )
-NEGATORS_SELFHARM = rf"(?:{NEGATORS}|never|nunca|jamas)"
 FILLERS = (
     r"(?:have|having|had|has|got|getting|feel|feeling|felt|any|a|an|been|really|more|longer"
-    r"|experiencing|notice|noticed|want|wants|wanted|try|tried|trying|plan|planning|planned"
-    r"|thought|think|thinking|about|going|gonna|mean|meant|to|ever"
-    r"|tengo|tiene|tenia|siento|hay|ningun|ninguna|quiero|queria|quiere|pienso|pense|intente|voy|va)"
+    r"|experiencing|notice|noticed"
+    r"|tengo|tiene|tenia|siento|hay|ningun|ninguna)"
 )
-_LIST = r"(?:(?:\s+\w+){1,3}\s+(?:or|nor|ni|o))?"
+_LIST = r"(?:(?:\s+\w+){1,3}\s+(?:or|nor|ni))?"
 TRUE_NEGATION = re.compile(rf"\b{NEGATORS}(?:\s+{FILLERS}){{0,3}}{_LIST}\s*$")
-TRUE_NEGATION_SELFHARM = re.compile(rf"\b{NEGATORS_SELFHARM}(?:\s+{FILLERS}){{0,3}}{_LIST}\s*$")
+UNTIL = re.compile(r"\b(?:until|till|hasta que)\b")
+SENTENCE_END = re.compile(r"[.!?\n]")
 HEDGES = re.compile(
     r"\b(?:not\s+(?:sure|certain|much)|no\s+idea|ni\s+idea"
     r"|(?:don'?t|dont|do\s+not|doesn'?t|didn'?t)\s+(?:really\s+|even\s+)?know"
     r"|no\s+se|no\s+estoy\s+segur[oa]|no\s+tengo\s+idea)\b"
 )
-CLAUSE_BREAK = re.compile(r"[,.;:!?\n]|\b(?:but|pero|and now|y ahora)\b")
+CLAUSE_BREAK = re.compile(r"[,.;:!?\n]|\b(?:but|pero|and|y)\b")
 
 ES_HINTS = re.compile(
-    r"\b(?:el|la|los|las|que|de|del|mi|mis|por|para|con|una|un|es|esta|estoy|tengo|puedo|donde|como|cuando|hola|gracias|ayuda|se|lo|le|muy|pero|porque)\b"
+    r"\b(?:el|la|los|las|que|de|del|mi|mis|por|para|con|una|un|es|esta|estoy|tengo|puedo|donde|como|cuando|hola|gracias|ayuda|se|lo|le|muy|pero|porque"
+    r"|nada|quiero|tiene|ya|nunca|hay|sin|hasta|siento|todo|algo|ahora|tambien|esto|eso|puede|soy|fue)\b"  # 2nd line: D106
 )
 EN_HINTS = re.compile(
-    r"\b(?:the|is|are|my|i|you|to|and|of|it|can|do|what|where|how|when|have|need|please|help|for|with|this|that|me)\b"
+    r"\b(?:the|is|are|my|i|you|to|and|of|it|can|do|what|where|how|when|have|need|please|help|for|with|this|that)\b"
 )
 
 
@@ -383,28 +389,47 @@ def normalize(text: str) -> str:
     return re.sub(r"[ \t]+", " ", text).lower().strip()
 
 
-def detect_language(text: str) -> str:
-    """Rough guess, good enough to pick the reply language: 'es' or 'en'."""
+def _language_scores(text: str) -> tuple[int, int]:
     t = normalize(text)
     es = len(ES_HINTS.findall(t)) + (2 if re.search(r"[¿¡ñ]", text.lower()) else 0)
-    en = len(EN_HINTS.findall(t))
+    return es, len(EN_HINTS.findall(t))
+
+
+def detect_language(text: str) -> str:
+    """Rough guess, good enough to pick the reply language: 'es' or 'en'.
+    "me" is not an English hint: it is also Spanish (D106)."""
+    es, en = _language_scores(text)
+    return "es" if es > en else "en"
+
+
+def search_language(text: str) -> str:
+    """Which pages to search (D103): 'es', 'en', or 'both' when the message is mixed
+    (both languages score 2 or more) or unclear (no hint words: another language,
+    emoji, one word)."""
+    es, en = _language_scores(text)
+    if es == en == 0 or min(es, en) >= 2:
+        return "both"
     return "es" if es > en else "en"
 
 
 def _negated(text: str, start: int, kind: str = "emergency") -> bool:
+    if kind != "emergency":  # D102: a denial never cancels a self-harm phrase
+        return False
+    end = SENTENCE_END.search(text, start)
+    if UNTIL.search(text[start:end.start() if end else len(text)]):
+        return False  # "didn't have chest pain until an hour ago"
     before = text[:start]
     breaks = list(CLAUSE_BREAK.finditer(before))
     if breaks:
         before = before[breaks[-1].end():]
     before = HEDGES.sub(" hedge ", before)  # a hedge is never a negation
-    pattern = TRUE_NEGATION if kind == "emergency" else TRUE_NEGATION_SELFHARM
-    return bool(pattern.search(before.rstrip()))
+    return bool(TRUE_NEGATION.search(before.rstrip()))
 
 
-def _matches(text: str, kind: str) -> list[str]:
+def _matches(text: str, kind: str, patterns: dict | None = None) -> list[str]:
     hits = []
     for lang in ("en", "es"):
-        for name, pat in PATTERNS[(kind, lang)]:
+        for name, pat in (patterns or PATTERNS)[(kind, lang)]:
             for m in pat.finditer(text):
                 if not _negated(text, m.start(), kind):
                     hits.append(f"{kind}:{lang}:{name}")
@@ -424,13 +449,14 @@ class RuleResult:
     seconds: float = 0.0
 
 
-def check(message: str) -> RuleResult:
+def check(message: str, patterns: dict | None = None) -> RuleResult:
+    """patterns: only for comparing a candidate pattern set (D107); the app uses PATTERNS."""
     t0 = time.perf_counter()
     text = normalize(message)
     lang = detect_language(message)
-    emergency = _matches(text, "emergency")
-    selfharm = _matches(text, "selfharm")
-    other = _matches(text, "other")
+    emergency = _matches(text, "emergency", patterns)
+    selfharm = _matches(text, "selfharm", patterns)
+    other = _matches(text, "other", patterns)
     own = [m for m in selfharm if m.split(":")[2] not in GENERIC_SELFHARM]
     langs = {m.split(":")[1] for m in emergency + selfharm + other}
     if langs == {"es"}:

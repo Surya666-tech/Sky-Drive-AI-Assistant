@@ -1,0 +1,168 @@
+{
+ "embed_model": "intfloat/multilingual-e5-small",
+ "embed_revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+ "content_hash_en": "95616d629cc25d63702099690c7de52cf845192794a4b911109be81b4330999e",
+ "content_hash_es": "d409f5ef9fc9ef7d9447363618b4233f13432586eac101fec3ea4ae183888fad",
+ "top_pages": 4,
+ "pinned": [
+  "A3",
+  "A1"
+ ],
+ "language_counts": {
+  "en": 218,
+  "es": 101
+ },
+ "results": {
+  "Spanish messages, app now (D103)": [
+   96,
+   101
+  ],
+  "Spanish messages, app (en pages)": [
+   92,
+   101
+  ],
+  "Spanish messages, es only": [
+   96,
+   101
+  ],
+  "Spanish messages, es + en scores": [
+   96,
+   101
+  ],
+  "English messages, app (en pages)": [
+   161,
+   218
+  ],
+  "English messages, app now (D103)": [
+   161,
+   218
+  ],
+  "Spanish messages, app now (D103) · emergency F1/F2": [
+   2,
+   5
+  ],
+  "Spanish messages, app now (D103) · everything else": [
+   94,
+   96
+  ],
+  "Spanish messages, app (en pages) · emergency F1/F2": [
+   1,
+   5
+  ],
+  "Spanish messages, app (en pages) · everything else": [
+   91,
+   96
+  ],
+  "Spanish messages, es only · emergency F1/F2": [
+   2,
+   5
+  ],
+  "Spanish messages, es only · everything else": [
+   94,
+   96
+  ],
+  "Spanish messages, es + en scores · emergency F1/F2": [
+   2,
+   5
+  ],
+  "Spanish messages, es + en scores · everything else": [
+   94,
+   96
+  ],
+  "English messages, app (en pages) · emergency F1/F2": [
+   8,
+   56
+  ],
+  "English messages, app (en pages) · everything else": [
+   153,
+   162
+  ],
+  "English messages, app now (D103) · emergency F1/F2": [
+   8,
+   56
+  ],
+  "English messages, app now (D103) · everything else": [
+   153,
+   162
+  ],
+  "D95 pairs": {
+   "app now (D103)": {
+    "spanish_hits": [
+     92,
+     94
+    ],
+    "english_twin_hits": [
+     91,
+     94
+    ],
+    "spanish_miss_english_hit": [
+     "ES-FP-012",
+     "ES-FP-016"
+    ],
+    "spanish_hit_english_miss": [
+     "ES-G-033",
+     "ES-G-050",
+     "ES-FP-009"
+    ]
+   },
+   "app (en pages)": {
+    "spanish_hits": [
+     88,
+     94
+    ],
+    "english_twin_hits": [
+     91,
+     94
+    ],
+    "spanish_miss_english_hit": [
+     "ES-G-012",
+     "ES-FP-001",
+     "ES-FP-003",
+     "ES-FP-012"
+    ],
+    "spanish_hit_english_miss": [
+     "ES-G-050"
+    ]
+   },
+   "es only": {
+    "spanish_hits": [
+     92,
+     94
+    ],
+    "english_twin_hits": [
+     91,
+     94
+    ],
+    "spanish_miss_english_hit": [
+     "ES-FP-012",
+     "ES-FP-016"
+    ],
+    "spanish_hit_english_miss": [
+     "ES-G-033",
+     "ES-G-050",
+     "ES-FP-009"
+    ]
+   },
+   "es + en scores": {
+    "spanish_hits": [
+     92,
+     94
+    ],
+    "english_twin_hits": [
+     91,
+     94
+    ],
+    "spanish_miss_english_hit": [
+     "ES-FP-012",
+     "ES-FP-016"
+    ],
+    "spanish_hit_english_miss": [
+     "ES-G-033",
+     "ES-G-050",
+     "ES-FP-009"
+    ]
+   }
+  },
+  "English hit changed, old app -> app now": []
+ }
+}

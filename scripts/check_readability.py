@@ -18,6 +18,13 @@ words not in it). The dictionary must already be in .venv/nltk_data. This script
 to run without it, because textstat would otherwise download it without saying so.
 Install it once with:
     .venv/bin/python -m nltk.downloader -d .venv/nltk_data cmudict
+
+Spanish pages (D104): for information only, with no target and no effect on the exit
+code. The Spanish reviewer judges Spanish reading level for v1. The score is
+Fernández-Huerta as textstat 0.7.13 codes it: 206.84 - 60 x (syllables / words)
+- 1.02 x (words / sentences); higher = easier. Words and sentences use the same
+sentence rule as above; syllables come from textstat with its Spanish setting
+(Pyphen's Spanish dictionary, bundled; no download).
 """
 from __future__ import annotations
 
@@ -108,6 +115,38 @@ def score_page(path: Path) -> Score:
     return Score(page_id, words, sentences, syllables, grade, naive)
 
 
+ES_DIR = ROOT / "content" / "faq" / "es"
+
+
+def fernandez_huerta(path: Path) -> tuple[str, int, int, int, float]:
+    """(page id, words, sentences, syllables, score) for one Spanish page (D104)."""
+    page = read_page(path)
+    page_id = str(page.meta.get("id")) if page.meta else path.name.split("-")[0]
+    units = readable_units(page.body)
+    words = sum(textstat.lexicon_count(u) for u in units)
+    sentences = sum(sentences_in(u) for u in units)
+    textstat.set_lang("es")
+    try:
+        syllables = sum(textstat.syllable_count(u) for u in units)
+    finally:
+        textstat.set_lang("en_US")
+    if not words:
+        return page_id, 0, 0, 0, 0.0
+    return page_id, words, sentences, syllables, 206.84 - 60 * syllables / words - 1.02 * words / sentences
+
+
+def spanish_info() -> None:
+    rows = [fernandez_huerta(p) for p in sorted(ES_DIR.glob("*.md"),
+                                                key=lambda p: (p.name[0], int(p.name.split("-")[0][1:])))]
+    print(f"\nSpanish pages, for information only (D104; no target; the Spanish reviewer judges):")
+    print("Page  Words  Sentences  Syll/word  Fernández-Huerta (higher = easier)")
+    for pid, w, n, syl, score in rows:
+        print(f"{pid:<5} {w:>5}  {n:>9}  {syl / w if w else 0:>9.2f}  {score:>6.1f}")
+    scores = [r[4] for r in rows]
+    print(f"Spanish summary: {len(rows)} pages · median {statistics.median(scores):.1f} · "
+          f"lowest {min(scores):.1f} ({rows[scores.index(min(scores))][0]}) · highest {max(scores):.1f}")
+
+
 def main() -> int:
     try:
         require_cmudict()
@@ -132,6 +171,7 @@ def main() -> int:
           f"{' (' + ', '.join(flagged) + ')' if flagged else ''} · median grade {statistics.median(grades):.1f} · "
           f"highest {top.grade:.1f} ({top.page_id}) · median naive grade "
           f"{statistics.median(s.naive_grade for s in scores):.1f}")
+    spanish_info()
     return 1 if flagged else 0
 
 

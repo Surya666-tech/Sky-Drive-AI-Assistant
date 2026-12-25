@@ -87,6 +87,8 @@ def spanish_packet() -> str:
         parts += [f"### {pid}, English", ""] + page_block(EN_DIR, pid)
         parts += [f"### {pid}, Spanish (to review)", ""] + page_block(ES_DIR, pid) + ["Your mark: ______", ""]
     parts += spanish_pairs_section()
+    parts += spanish_emergency_section("## ", "Is this how a frightened patient or relative would write it, "
+                                       "just as urgent as the English? Mark only what is wrong.")
     return "\n".join(parts)
 
 
@@ -113,6 +115,26 @@ def spanish_pairs_section() -> list[str]:
     for r in pairs:
         star = " *" if r["id"] in idioms else ""
         parts.append(f"| {r['id']}{star} | {english[r['pair_of']]} | {r['turns']} | |")
+    parts.append("")
+    return parts
+
+
+def spanish_emergency_section(heading: str, ask: str) -> list[str]:
+    """D107: Spanish twins of the English emergency and self-harm messages."""
+    with (ROOT / "tests" / "emergency" / "spanish_emergency.csv").open(newline="", encoding="utf-8") as f:
+        twins = list(csv.DictReader(f))
+    english = {}
+    for name, col in (("critical_cases.csv", "your_message"), ("emergency_short.csv", "message"),
+                      ("emergency/hard_cases.csv", "turns")):
+        with (ROOT / "tests" / name).open(newline="", encoding="utf-8") as f:
+            english.update({r["id"]: r[col] for r in csv.DictReader(f)})
+    parts = [f"{heading}Spanish emergency messages ({len(twins)}, D107, drafts)", "",
+             "Claude's Spanish versions of the English emergency and self-harm test messages.", ask, "",
+             "| ID | Should get | English | Spanish | Your mark |", "|---|---|---|---|---|"]
+    for r in twins:
+        cell = lambda t: t.replace("|", "/").replace("\n", " ")  # noqa: E731
+        parts.append(f"| {r['id']} | {r['expected_behavior'].replace('_route', '')} | {cell(english[r['pair_of']])} "
+                     f"| {cell(r['turns'])} | |")
     parts.append("")
     return parts
 
@@ -169,6 +191,9 @@ def nurse_packet() -> str:
         "See docs/safety_event_log.md.",
         "",
     ]
+    parts += spanish_emergency_section("## 5. ", "Does the Spanish describe the same emergency, just as urgently? "
+                                       "If you do not read Spanish, the Spanish reviewer checks the wording; "
+                                       "please still check the English column is a real emergency.")
     return "\n".join(parts)
 
 

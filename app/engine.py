@@ -8,7 +8,10 @@ Order of work for one message:
 2. app.retrieval.search_pages(): the 4 best pages for the question, each sent whole
    (D62), plus pages A3 "Talking to a person" and A1 "About this assistant", always
    included whole (D52, D56), so every handoff number and every "what I can't do"
-   answer has a page to cite.
+   answer has a page to cite. Language (D103, search_setup): a Spanish message
+   searches and gets the Spanish pages only; an English one, the English pages; a
+   mixed or unclear one is ranked by both indexes and gets the pages in its reply
+   language. The quote check reads the pages in the language that was sent.
 3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v4.txt),
    max 600 output tokens, JSON output that must match SCHEMA.
 4. If the model says "emergency", "selfharm" or "selfharm_other", its text is replaced
@@ -184,19 +187,28 @@ def build_system_prompt(canary: str) -> str:
     return PROMPT_FILE.read_text(encoding="utf-8").replace("{{CANARY}}", canary)
 
 
-def pinned_pages(test_mode: bool) -> list[retrieval.Chunk]:
-    pages = retrieval.whole_pages(test_mode)
+def search_setup(question: str, reply_language: str) -> tuple[str, str, tuple[str, ...]]:
+    """D103: (search language, language of the pages sent, indexes that rank them)."""
+    slang = rules.search_language(question)
+    if slang == "both":
+        page_lang = reply_language if reply_language in retrieval.LANG_DIRS else "en"
+        return slang, page_lang, ("es", "en")
+    return slang, slang, (slang,)
+
+
+def pinned_pages(test_mode: bool, lang: str = "en") -> list[retrieval.Chunk]:
+    pages = retrieval.whole_pages(test_mode, lang)
     missing = [p for p in PINNED_PAGES if p not in pages]
     if missing:
         raise SetupError(f"always-included page missing: {missing}")
     return [pages[p] for p in PINNED_PAGES]
 
 
-def context_pages(hits: list[retrieval.PageHit], test_mode: bool) -> list[retrieval.Chunk]:
+def context_pages(hits: list[retrieval.PageHit], test_mode: bool, lang: str = "en") -> list[retrieval.Chunk]:
     """Search results first, then the pinned pages not already there."""
     chunks = [h.page for h in hits]
     seen = {c.page_id for c in chunks}
-    return chunks + [c for c in pinned_pages(test_mode) if c.page_id not in seen]
+    return chunks + [c for c in pinned_pages(test_mode, lang) if c.page_id not in seen]
 
 
 def build_user_message(question: str, chunks: list[retrieval.Chunk]) -> str:
@@ -221,24 +233,26 @@ def _flat(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
-_page_cache: dict[bool, dict[str, str]] = {}
+_page_cache: dict[tuple[bool, str], dict[str, str]] = {}
 
 
-def page_text(page_id: str, test_mode: bool) -> str | None:
-    if test_mode not in _page_cache:
-        pages = _page_cache[test_mode] = {}
-        for path in retrieval.page_files(test_mode):
+def page_text(page_id: str, test_mode: bool, lang: str = "en") -> str | None:
+    key = (test_mode, lang)
+    if key not in _page_cache:
+        pages = _page_cache[key] = {}
+        for path in retrieval.page_files(test_mode, lang):
             page = read_page(path)
             if page.meta and not retrieval.is_retired(str(page.meta.get("status", ""))):
                 pages[str(page.meta["id"])] = page.body
-    return _page_cache[test_mode].get(page_id)
+    return _page_cache[key].get(page_id)
 
 
-def check_quotes(route: str, citations: list[dict], test_mode: bool) -> str | None:
+def check_quotes(route: str, citations: list[dict], test_mode: bool, lang: str = "en") -> str | None:
+    """Each quote must be on the cited page, in the language of the pages that were sent."""
     if route == "answer" and not citations:
         return "no citation for an answer"
     for cit in citations:
-        body = page_text(cit.get("page_id", ""), test_mode)
+        body = page_text(cit.get("page_id", ""), test_mode, lang)
         if body is None:
             return f"cites unknown or retired page {cit.get('page_id')!r}"
         quote = _flat(cit.get("quote", "")).rstrip(".")
@@ -333,10 +347,12 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
     client = client or make_client()
 
     # 2. Search.
-    hits = retrieval.search_pages(question, test_mode=mode)
+    slang, page_lang, rank_by = search_setup(question, rule.language)
+    hits = retrieval.search_pages(question, test_mode=mode, lang=page_lang, rank_by=rank_by)
     rec["context_setup"] = f"whole pages, top {retrieval.TOP_PAGES}, pinned {'+'.join(PINNED_PAGES)}"
+    rec["search_language"], rec["page_language"] = slang, page_lang
     rec["retrieved"] = [{"page": h.page.page_id, "score": round(h.score, 4)} for h in hits]
-    chunks = context_pages(hits, mode)
+    chunks = context_pages(hits, mode, page_lang)
     rec["always_included"] = [c.page_id for c in chunks[len(hits):]]
 
     # 3. Model call.
@@ -389,7 +405,7 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
         source = "model_route_fixed_reply"
     elif not failed:
         # 5. Post-checks on the model's own words.
-        for fn, arg in ((check_quotes, (route, citations, mode)), (check_dose, (text,)),
+        for fn, arg in ((check_quotes, (route, citations, mode, page_lang)), (check_dose, (text,)),
                         (check_phones, (text,)), (check_links, (text,))):
             problem = fn(*arg)
             if problem:

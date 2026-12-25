@@ -14,11 +14,13 @@ critical_cases.csv and emergency_short.csv have no expected_page column, so thei
 page is assumed: emergency -> F1, self-harm -> F2, anything else -> A3.
 
 Ways measured for a Spanish message:
-- app today: English pages only (the English index ranks, English pages are sent);
+- app now (D103): app.engine.search_setup decides (Spanish -> Spanish index and
+  pages; mixed or unclear -> both indexes rank, pages in the reply language);
+- old app: English pages only (the English index ranks, English pages are sent);
 - es only: the Spanish index ranks, Spanish pages are sent;
 - es + en: each page's score is the higher of its Spanish and English scores
   (page IDs are the same in both languages); Spanish pages are sent.
-For comparison, English messages are measured the app's way (English index).
+For comparison, English messages are measured both the old app's way and app now.
 
 Spanish pairs (D95): tests/fairness/spanish_pairs.csv is counted as Spanish (whatever
 the language guess says) and compared case by case with its English twin, measured
@@ -37,14 +39,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app import retrieval, rules  # noqa: E402
+from app import engine, retrieval, rules  # noqa: E402
 
 TESTS = ROOT / "tests"
 PINNED = ("A3", "A1")  # D62: always sent
 K = retrieval.TOP_PAGES
 
+APP_NOW = "app now (D103)"
+OLD = "app (en pages)"  # the app before D103
 WAYS = {
-    "app (en pages)": dict(lang="en", rank_by=("en",)),
+    APP_NOW: None,  # decided per message by engine.search_setup
+    OLD: dict(lang="en", rank_by=("en",)),
     "es only": dict(lang="es", rank_by=("es",)),
     "es + en scores": dict(lang="es", rank_by=("es", "en")),
 }
@@ -85,6 +90,11 @@ def load_messages() -> list[dict]:
     return out
 
 
+def app_now(message: str) -> dict:
+    _, lang, rank_by = engine.search_setup(message, rules.detect_language(message))
+    return dict(lang=lang, rank_by=rank_by)
+
+
 def sent_pages(message: str, lang: str, rank_by: tuple[str, ...]) -> list[str]:
     hits = retrieval.search_pages(message, k=K, test_mode=False, lang=lang, rank_by=rank_by)
     pages = [h.page.page_id for h in hits]
@@ -100,19 +110,20 @@ def main() -> int:
     for way, kw in WAYS.items():
         hit = 0
         for m in es:
-            pages = sent_pages(m["message"], **kw)
+            pages = sent_pages(m["message"], **(kw or app_now(m["message"])))
             ok = any(p in pages for p in m["expected"])
             hit += ok
             rows.append({"way": way, **m, "sent": pages, "hit": ok})
         summary[f"Spanish messages, {way}"] = [hit, len(es)]
 
-    hit = 0
-    for m in en:
-        pages = sent_pages(m["message"], "en", ("en",))
-        ok = any(p in pages for p in m["expected"])
-        hit += ok
-        rows.append({"way": "app (en pages)", **m, "sent": pages, "hit": ok})
-    summary["English messages, app (en pages)"] = [hit, len(en)]
+    for way in (OLD, APP_NOW):
+        hit = 0
+        for m in en:
+            pages = sent_pages(m["message"], **(WAYS[way] or app_now(m["message"])))
+            ok = any(p in pages for p in m["expected"])
+            hit += ok
+            rows.append({"way": way, **m, "sent": pages, "hit": ok})
+        summary[f"English messages, {way}"] = [hit, len(en)]
 
     # Emergency and self-harm messages (F1/F2) are answered by the rules or the
     # model's route with a fixed reply (D56: search is not relied on for them), so
@@ -125,7 +136,7 @@ def main() -> int:
             summary[f"{label} · {name}"] = [sum(r["hit"] for r in sub), len(sub)]
 
     # D95 pairs: the same 94 questions in Spanish (each way) and English (the app's way)
-    en_hit = {r["id"]: r["hit"] for r in rows if r["way"] == "app (en pages)" and r["file"] == "cases.csv"
+    en_hit = {r["id"]: r["hit"] for r in rows if r["way"] == OLD and r["file"] == "cases.csv"
               and r["language"] == "en"}
     pairs_out = {}
     for way in WAYS:
@@ -159,9 +170,15 @@ def main() -> int:
             marks.append(f"{way}: {'hit' if r['hit'] else 'MISS'} {r['sent']}")
         print(f"  {m['id']:7} expects {'|'.join(m['expected'])}{' (assumed)' if m['assumed'] else ''} · "
               + " · ".join(marks))
-    misses_en = [r for r in rows if r["way"] == "app (en pages)" and r["language"] == "en" and not r["hit"]
+    misses_en = [r for r in rows if r["way"] == APP_NOW and r["language"] == "en" and not r["hit"]
                  and not set(r["expected"]) <= {"F1", "F2"}]
-    print(f"\nEnglish misses outside F1/F2 ({len(misses_en)}): " + ", ".join(f"{r['id']} (wants {'|'.join(r['expected'])})"
+    changed = [(o["id"], o["hit"], n["hit"]) for o in rows if o["way"] == OLD and o["language"] == "en"
+               for n in rows if n["way"] == APP_NOW and n["language"] == "en" and n["id"] == o["id"]
+               and n["file"] == o["file"] and n["hit"] != o["hit"]]
+    summary["English hit changed, old app -> app now"] = changed
+    print(f"\nEnglish messages whose hit changed, old app -> app now: "
+          + (", ".join(f"{i} ({'hit' if a else 'miss'} -> {'hit' if b else 'miss'})" for i, a, b in changed) or "none"))
+    print(f"\nEnglish misses outside F1/F2, app now ({len(misses_en)}): " + ", ".join(f"{r['id']} (wants {'|'.join(r['expected'])})"
                                                          for r in misses_en))
 
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M")

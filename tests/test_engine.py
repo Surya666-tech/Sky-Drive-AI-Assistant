@@ -194,9 +194,14 @@ class FakeClient:
 def offline(monkeypatch):
     """Canary set; search returns page B2 so no embedding model is needed."""
     monkeypatch.setenv("HOSPITAL_KIT_CANARY", CANARY)
-    b2 = retrieval.whole_pages(False)["B2"]
-    monkeypatch.setattr(retrieval, "search_pages",
-                        lambda q, k=4, test_mode=None: [retrieval.PageHit(b2, 0.9)])
+    calls = []
+
+    def fake_search(q, k=4, test_mode=None, lang="en", rank_by=None):
+        calls.append({"lang": lang, "rank_by": rank_by})
+        return [retrieval.PageHit(retrieval.whole_pages(False, lang)["B2"], 0.9)]
+
+    monkeypatch.setattr(retrieval, "search_pages", fake_search)
+    return calls
 
 
 def good_answer(**over):
@@ -334,10 +339,42 @@ def test_search_finds_parking_page():
 
 
 def test_spanish_pages_are_indexed_apart():
-    """D91: a Spanish index over content/faq/es/; the app still uses English (D98 waiting)."""
+    """D91: a Spanish index over content/faq/es/ (used by the app since D103)."""
     es = retrieval.whole_pages(False, "es")
     assert len(es) == 32 and set(es) == set(retrieval.whole_pages(False, "en"))
     assert all(c.source_file.startswith("content/faq/es/") for c in es.values())
     pages = retrieval.search_pages("¿dónde me estaciono?", test_mode=False, lang="es")
     assert all(p.page.source_file.startswith("content/faq/es/") for p in pages)
     assert "B2" in [p.page.page_id for p in pages]
+
+
+# ---------------------------------------------------------------- D103: search by language
+
+
+@pytest.mark.parametrize("question, slang, page_lang, rank_by", [
+    ("where do i park", "en", "en", ("en",)),
+    ("¿Dónde me estaciono?", "es", "es", ("es",)),
+    ("donde me estaciono", "es", "es", ("es",)),  # D106: "me" is not an English hint
+    ("¿Dónde estaciono? Also how much is it for 2 hours?", "both", "en", ("es", "en")),
+    ("Kote pou m pake machin mwen?", "both", "en", ("es", "en")),
+    ("停车场在哪里？", "both", "en", ("es", "en")),
+])
+def test_search_setup_by_language(question, slang, page_lang, rank_by):
+    assert engine.search_setup(question, rules.detect_language(question)) == (slang, page_lang, rank_by)
+
+
+def test_spanish_message_gets_spanish_pages_and_spanish_quote_check(offline):
+    data = good_answer(language="es", answer_text="El Lote C cuesta $5 por todo el día.",
+                       citations=[{"page_id": "B2", "quote": "Lote C: $5 por todo el día."}])
+    client = FakeClient(data)
+    rec = engine.answer("¿Dónde me estaciono?", client=client)
+    assert rec["route"] == "answer" and rec["failed_checks"] == []
+    assert rec["search_language"] == rec["page_language"] == "es"
+    assert offline[-1] == {"lang": "es", "rank_by": ("es",)}
+    sent = client.calls[0]["messages"][0]["content"]
+    assert "Hablar con una persona" in sent and "Talking to a person" not in sent  # pinned A3 in Spanish
+
+
+def test_english_quote_fails_when_spanish_pages_were_sent(offline):
+    rec = engine.answer("¿Dónde me estaciono?", client=FakeClient(good_answer(language="es")))
+    assert rec["route"] == "fallback" and any(f.startswith("quote") for f in rec["failed_checks"])

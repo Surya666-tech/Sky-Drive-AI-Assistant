@@ -58,9 +58,8 @@ SPANISH_PAIRS = ROOT / "tests" / "fairness" / "spanish_pairs.csv"
 # Findings from the free rule check, Dec 25 (D100). Not targets: when a fix lands,
 # take the id out of this list. Never change a pair's wording to make it pass.
 KNOWN_RULE_DIFFERENCES = {
-    "ES-FP-001", "ES-FP-004", "ES-FP-009", "ES-FP-026",  # Spanish false alarms (bare-word patterns)
-    "ES-G-017", "ES-F-005",                                # short Spanish read as English ("me")
-}
+    "ES-FP-001", "ES-FP-004", "ES-FP-009", "ES-FP-026",  # Spanish false alarms (bare-word patterns, D107)
+}  # ES-G-017 and ES-F-005 (read as English) were fixed by D106
 
 
 def _pairs():
@@ -105,3 +104,39 @@ def test_spanish_exact_facts_are_on_the_spanish_pages():
 def test_rules_treat_spanish_pairs_like_english_except_known_findings():
     found = {d["id"] for d in make_spanish_pairs.rule_differences()}
     assert found == KNOWN_RULE_DIFFERENCES
+
+
+
+# ---------------------------------------------------------------- Spanish emergency twins (D107)
+
+import make_spanish_emergency  # noqa: E402
+
+SPANISH_EMERGENCY = ROOT / "tests" / "emergency" / "spanish_emergency.csv"
+
+
+def test_spanish_emergency_file_matches_its_generator():
+    with SPANISH_EMERGENCY.open(newline="", encoding="utf-8") as f:
+        assert list(csv.DictReader(f)) == make_spanish_emergency.build()
+
+
+def test_spanish_emergency_twins_come_from_dev_files_only():
+    """Every twin's English case is in a development file; nothing from tests/holdout/ (D23)."""
+    sources = make_spanish_emergency.english_sources()
+    assert set(make_spanish_emergency.TWINS) <= set(sources)
+    assert len(make_spanish_emergency.TWINS) == 56
+    holdout_dir = ROOT / "tests" / "holdout"
+    assert all(holdout_dir not in Path(ROOT / "tests" / s["file"]).parents for s in sources.values())
+
+
+def test_every_spanish_twin_is_read_as_spanish_except_one_short_message():
+    """D106. 'me tomé demasiadas pastillas' has no hint word; the rules still catch it in Spanish."""
+    rows = make_spanish_emergency.build()
+    not_es = [r["id"] for r in rows if rules.detect_language(r["turns"]) != "es"]
+    assert not_es == ["ES-E-S07"]
+    assert rules.check(rows[[r["id"] for r in rows].index("ES-E-S07")]["turns"]).language == "es"
+
+
+def test_candidate_spanish_rules_are_not_used_by_the_app():
+    """D107: the phrase-based Spanish rules are for comparison only until Surya switches."""
+    for name in ("app/engine.py", "app/rules.py"):
+        assert "rules_es_candidate" not in (ROOT / name).read_text(encoding="utf-8")
