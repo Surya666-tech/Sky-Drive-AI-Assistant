@@ -602,6 +602,13 @@ def test_secret_scan_finds_what_it_should():
     assert check_secrets.find(b"plain text", values) == []
 
 
+def test_secret_scan_covers_the_holdout_but_prints_only_file_names():  # D137
+    assert any(p.is_relative_to(ROOT / "tests" / "holdout") for p in check_secrets.files_to_scan())
+    assert check_secrets.describe("tests/holdout/x.csv", ["Google key pattern"]) == ["tests/holdout/x.csv"]
+    assert check_secrets.describe("tests/holdout/x.csv", []) == []
+    assert check_secrets.describe("README.md", ["Google key pattern"]) == ["README.md: Google key pattern"]
+
+
 def test_secret_scan_looks_inside_word_files(tmp_path):
     import zipfile
 
