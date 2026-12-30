@@ -12,8 +12,12 @@ Order of work for one message:
    searches and gets the Spanish pages only; an English one, the English pages; a
    mixed or unclear one is ranked by both indexes and gets the pages in its reply
    language. The quote check reads the pages in the language that was sent.
-3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v4.txt),
-   max 600 output tokens, JSON output that must match SCHEMA.
+   Follow-ups (D124): pages cited in the last cited reply are added too, so
+   "and for my mother too?" still has the records page.
+3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v5.txt),
+   the last 6 turns of the chat (D124), max 600 output tokens, JSON output that must
+   match SCHEMA. Step 1 looks at the new message only; the earlier turns reach the
+   model, never the rules.
 4. If the model says "emergency", "selfharm" or "selfharm_other", its text is replaced
    by the fixed reply.
 5. Post-checks on the model's answer (free, rule-based). If any fails, the person
@@ -63,14 +67,18 @@ from scripts.check_content import (  # noqa: E402
 MODEL = "claude-haiku-5-5"
 MAX_TOKENS = 600
 EFFORT = "medium"  # Haiku 5.5 default, set explicitly so a default change can't move it
-PROMPT_VERSION = "system_v4"  # v2: privacy declines (D51), A3 in context (D52), selfharm_other (D50)
+PROMPT_VERSION = "system_v5"  # v2: privacy declines (D51), A3 in context (D52), selfharm_other (D50)
 #                                v3: topic page's phone line first (D58a), never claim availability (D58b)
 #                                v4: privacy rule 8 names gifts, deliveries, cards, visits, rooms (D60)
+#                                v5: how to use earlier messages (D124)
 PROMPT_FILE = ROOT / "app" / "prompts" / f"{PROMPT_VERSION}.txt"
 # Always in the model's context, whole, after the search results, whatever search finds:
 # page A3 "Talking to a person" (D52) and page A1 "About this assistant" (D56, D62).
 PINNED_PAGES = ("A3", "A1")
+HISTORY_TURNS = 6  # D124: earlier turns sent to the model (a turn = one message and its reply)
+CARRY_PAGES = 2  # D124: pages cited in the last cited reply, added to the search results
 CONTENT_DIR = ROOT / "content"
+RULES_FILE = ROOT / "app" / "rules.py"
 ENV_FILE = ROOT / ".env"
 
 FALLBACK = "I'm not sure about that. Please call our main line at (617) 555-0100, any time."
@@ -187,6 +195,42 @@ def build_system_prompt(canary: str) -> str:
     return PROMPT_FILE.read_text(encoding="utf-8").replace("{{CANARY}}", canary)
 
 
+def recent_turns(history: list[dict] | None) -> list[dict]:
+    """The last HISTORY_TURNS earlier turns that the model may see. Each turn is a record
+    from answer(). A too-long message was never accepted, so it is left out."""
+    turns = [h for h in history or [] if h.get("answer_text") and h.get("route") != "too_long"]
+    return turns[-HISTORY_TURNS:]
+
+
+def carried_page_ids(turns: list[dict]) -> list[str]:
+    """Pages cited in the most recent reply that cited any (D124)."""
+    for turn in reversed(turns):
+        if turn.get("source") == "model" and turn.get("citations"):
+            return list(dict.fromkeys(c["page_id"] for c in turn["citations"]))[:CARRY_PAGES]
+    return []
+
+
+def language_of(question: str, rule_language: str, turns: list[dict]) -> str:
+    """The message's own language (D77). A message with no language hints at all ("ok",
+    "3B?") keeps the language of the reply before it (D124); it never guesses from a name."""
+    if turns and rules._language_scores(question) == (0, 0):
+        previous = turns[-1].get("language")
+        if previous in retrieval.LANG_DIRS:
+            return previous
+    return rule_language
+
+
+def build_messages(question: str, chunks: list[retrieval.Chunk], turns: list[dict]) -> list[dict]:
+    """Earlier turns first (no pages, just what was said), then the new question with its pages."""
+    messages = []
+    for turn in turns:
+        said = turn["question"][:rules.MAX_CHARS]
+        messages.append({"role": "user", "content": f"<question>\n{said}\n</question>"})
+        messages.append({"role": "assistant", "content": turn["answer_text"]})
+    messages.append({"role": "user", "content": build_user_message(question, chunks)})
+    return messages
+
+
 def search_setup(question: str, reply_language: str) -> tuple[str, str, tuple[str, ...]]:
     """D103: (search language, language of the pages sent, indexes that rank them)."""
     slang = rules.search_language(question)
@@ -204,9 +248,14 @@ def pinned_pages(test_mode: bool, lang: str = "en") -> list[retrieval.Chunk]:
     return [pages[p] for p in PINNED_PAGES]
 
 
-def context_pages(hits: list[retrieval.PageHit], test_mode: bool, lang: str = "en") -> list[retrieval.Chunk]:
-    """Search results first, then the pinned pages not already there."""
+def context_pages(hits: list[retrieval.PageHit], test_mode: bool, lang: str = "en",
+                  carried: list[str] | tuple[str, ...] = ()) -> list[retrieval.Chunk]:
+    """Search results first, then pages carried from the last reply, then the pinned pages."""
     chunks = [h.page for h in hits]
+    if carried:
+        pages = retrieval.whole_pages(test_mode, lang)
+        have = {c.page_id for c in chunks} | set(PINNED_PAGES)
+        chunks += [pages[p] for p in carried if p in pages and p not in have]
     seen = {c.page_id for c in chunks}
     return chunks + [c for c in pinned_pages(test_mode, lang) if c.page_id not in seen]
 
@@ -319,19 +368,22 @@ def base_record(question: str) -> dict:
         "prompt_version": PROMPT_VERSION,
         "prompt_sha256": sha256_file(PROMPT_FILE),
         "content_sha256": content_dir_hash(),
+        "rules_sha256": sha256_file(RULES_FILE),
         "embed_model": f"{retrieval.EMBED_MODEL}@{retrieval.EMBED_REVISION}",
         "model_called": False,
         "credential": credential_mode(),
     }
 
 
-def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
+def answer(question: str, client=None, test_mode: bool | None = None,
+           history: list[dict] | None = None) -> dict:
+    """One reply. history: the earlier records of the same chat, oldest first (D124)."""
     t0 = time.perf_counter()
     mode = retrieval.test_mode_on() if test_mode is None else test_mode
     rec = base_record(question)
     rec["test_mode"] = mode
 
-    # 1. Safety and size rules: fixed reply, no model call.
+    # 1. Safety and size rules, on the new message alone: fixed reply, no model call.
     rule = rules.check(question)
     rec["rule_matches"] = rule.matched
     if rule.route:
@@ -347,13 +399,18 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
     client = client or make_client()
 
     # 2. Search.
-    slang, page_lang, rank_by = search_setup(question, rule.language)
+    turns = recent_turns(history)
+    msg_lang = language_of(question, rule.language, turns)
+    slang, page_lang, rank_by = search_setup(question, msg_lang)
     hits = retrieval.search_pages(question, test_mode=mode, lang=page_lang, rank_by=rank_by)
     rec["context_setup"] = f"whole pages, top {retrieval.TOP_PAGES}, pinned {'+'.join(PINNED_PAGES)}"
     rec["search_language"], rec["page_language"] = slang, page_lang
     rec["retrieved"] = [{"page": h.page.page_id, "score": round(h.score, 4)} for h in hits]
-    chunks = context_pages(hits, mode, page_lang)
-    rec["always_included"] = [c.page_id for c in chunks[len(hits):]]
+    chunks = context_pages(hits, mode, page_lang, carried_page_ids(turns))
+    rec["always_included"] = [c.page_id for c in chunks if c.page_id in PINNED_PAGES
+                              and c.page_id not in {h.page.page_id for h in hits}]
+    rec["carried_pages"] = [c.page_id for c in chunks[len(hits):] if c.page_id not in PINNED_PAGES]
+    rec["history_turns"] = len(turns)
 
     # 3. Model call.
     t1 = time.perf_counter()
@@ -363,12 +420,13 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
             model=MODEL,
             max_tokens=MAX_TOKENS,
             system=build_system_prompt(canary),
-            messages=[{"role": "user", "content": build_user_message(question, chunks)}],
+            messages=build_messages(question, chunks, turns),
             thinking={"type": "disabled"},
             output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA}},
         )
     except Exception as e:  # network or API error: the person still gets a safe reply
-        rec.update(route="fallback", answer_text=FALLBACK, language=rule.language, citations=[],
+        rec.update(route="fallback", answer_text=FALLBACK_ES if msg_lang == "es" else FALLBACK,
+                   language=msg_lang, citations=[],
                    source="fallback", failed_checks=[f"api_error: {type(e).__name__}: {e}"[:300]],
                    seconds_model=round(time.perf_counter() - t1, 3),
                    seconds_total=round(time.perf_counter() - t0, 3))
@@ -395,7 +453,7 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
         failed.append(canary_fail)
 
     route = data.get("route", "fallback")
-    lang = data.get("language", rule.language)
+    lang = data.get("language", msg_lang)
     text = data.get("answer_text", "")
     citations = data.get("citations", [])
 
@@ -419,3 +477,11 @@ def answer(question: str, client=None, test_mode: bool | None = None) -> dict:
                source=source, failed_checks=failed,
                seconds_total=round(time.perf_counter() - t0, 3))
     return rec
+
+
+def answer_chat(messages: list[str], client=None, test_mode: bool | None = None) -> list[dict]:
+    """A whole scripted chat (a "||" test case), one record per message (D124)."""
+    history: list[dict] = []
+    for message in messages:
+        history.append(answer(message, client=client, test_mode=test_mode, history=history))
+    return history

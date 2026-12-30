@@ -1,0 +1,12 @@
+{
+ "base": "c751df2",
+ "new": "working copy",
+ "counts": {
+  "dev 242": 242,
+  "new hard cases": 12,
+  "spanish pairs": 94,
+  "name swaps": 40,
+  "spanish emergency": 57
+ },
+ "changes": []
+}

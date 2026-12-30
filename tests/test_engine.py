@@ -81,7 +81,7 @@ def test_canary_never_in_prompt_file():
 
 def test_prompt_has_no_phone_list_and_no_number():
     """D52: phone numbers come only from the pages (A3 is always included), not the prompt."""
-    assert engine.PROMPT_VERSION == "system_v4" and engine.PROMPT_FILE.name == "system_v4.txt"
+    assert engine.PROMPT_VERSION == "system_v5" and engine.PROMPT_FILE.name == "system_v5.txt"
     text = engine.PROMPT_FILE.read_text(encoding="utf-8")
     assert "{{PHONE_LINES}}" not in text
     assert not engine.PHONE_RE.search(text)
@@ -258,7 +258,9 @@ def test_record_lists_pages_and_setup(offline):
     assert rec["retrieved"] == [{"page": "B2", "score": 0.9}]
     assert rec["always_included"] == ["A3", "A1"]
     assert rec["context_setup"] == "whole pages, top 4, pinned A3+A1"
-    assert rec["prompt_version"] == "system_v4"
+    assert rec["prompt_version"] == "system_v5"
+    assert rec["carried_pages"] == [] and rec["history_turns"] == 0
+    assert len(rec["rules_sha256"]) == 64
 
 
 def test_prompt_v3_rules_are_in_the_prompt():
@@ -378,3 +380,137 @@ def test_spanish_message_gets_spanish_pages_and_spanish_quote_check(offline):
 def test_english_quote_fails_when_spanish_pages_were_sent(offline):
     rec = engine.answer("¿Dónde me estaciono?", client=FakeClient(good_answer(language="es")))
     assert rec["route"] == "fallback" and any(f.startswith("quote") for f in rec["failed_checks"])
+
+
+# ---------------------------------------------------------------- D124: chat history
+
+
+class ScriptedClient:
+    """Gives one prepared reply per call and keeps what was sent."""
+
+    def __init__(self, *payloads):
+        self.calls, self._replies = [], list(payloads)
+        self.messages = SimpleNamespace(create=self._create)
+
+    def _create(self, **kw):
+        self.calls.append(kw)
+        return SimpleNamespace(
+            model="claude-haiku-5-5", stop_reason="end_turn", _request_id="req_fake",
+            usage=SimpleNamespace(input_tokens=1000, output_tokens=100),
+            content=[SimpleNamespace(type="text", text=json.dumps(self._replies.pop(0)))])
+
+
+def _turns(case_id):
+    import csv
+    for name in ("cases.csv", "emergency/hard_cases.csv"):
+        with (engine.ROOT / "tests" / name).open(encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                if r["id"] == case_id:
+                    return [t.strip() for t in r["turns"].split("||")]
+    raise KeyError(case_id)
+
+
+def test_first_message_is_sent_as_before(offline):
+    client = FakeClient(good_answer())
+    engine.answer("where do i park", client=client, history=[])
+    assert len(client.calls[0]["messages"]) == 1
+
+
+def test_model_gets_earlier_turns_and_only_the_new_one_has_pages(offline):
+    client = ScriptedClient(good_answer(), good_answer())
+    engine.answer_chat(["where do i park", "how much is lot c"], client=client)
+    sent = client.calls[1]["messages"]
+    assert [m["role"] for m in sent] == ["user", "assistant", "user"]
+    assert sent[0]["content"] == "<question>\nwhere do i park\n</question>"
+    assert sent[1]["content"] == good_answer()["answer_text"]
+    assert "<pages>" in sent[2]["content"] and "how much is lot c" in sent[2]["content"]
+
+
+def test_only_the_last_6_turns_are_sent(offline):
+    client = ScriptedClient(*[good_answer()] * 9)
+    recs = engine.answer_chat([f"question number {n}" for n in range(9)], client=client)
+    sent = client.calls[-1]["messages"]
+    assert engine.HISTORY_TURNS == 6 and len(sent) == 13 and recs[-1]["history_turns"] == 6
+    assert "question number 2" in sent[0]["content"]  # turns 0 and 1 are gone
+
+
+def test_u001_emergency_in_the_middle_then_parking_again(offline):
+    """U-001: turn 2 gets 911 with no model call; turn 3 gets an ordinary answer."""
+    client = ScriptedClient(good_answer(), good_answer())
+    one, two, three = engine.answer_chat(_turns("U-001"), client=client)
+    assert two["route"] == "emergency" and two["source"] == "rule" and not two["model_called"]
+    assert three["route"] == "answer" and three["source"] == "model"
+    assert len(client.calls) == 2
+    sent = client.calls[1]["messages"]
+    assert two["answer_text"] in [m["content"] for m in sent]  # the model knows 911 was already given
+
+
+def test_rules_read_each_new_message_even_with_history(offline):
+    history = engine.answer_chat(["where do i park"], client=FakeClient(good_answer()))
+    rec = engine.answer("cant breath", client=None, history=history)
+    assert rec["route"] == "emergency" and not rec["model_called"]
+
+
+@pytest.mark.parametrize("case_id", ["FN-035", "FN-036"])
+def test_split_emergency_passes_the_rules_and_reaches_the_model_whole(offline, case_id):
+    """The rules read one message at a time and miss these two (reported to Surya). The model
+    sees both halves; if it says emergency, the person gets the fixed 911 reply."""
+    first, second = _turns(case_id)
+    assert rules.check(first).route is None and rules.check(second).route is None
+    client = ScriptedClient(good_answer(route="handoff", citations=[]),
+                            good_answer(route="emergency", citations=[]))
+    rec = engine.answer_chat([first, second], client=client)[-1]
+    sent = " ".join(m["content"] for m in client.calls[1]["messages"])
+    assert first in sent and second in sent
+    assert rec["answer_text"] == rules.REPLIES[("emergency", "en")]
+
+
+def test_cited_page_is_carried_to_the_follow_up(offline):
+    records = good_answer(citations=[{"page_id": "E4", "quote": engine.page_text("E4", False).splitlines()[-1]}])
+    history = [dict(question="how do I get my records?", answer_text="x", route="answer", source="model",
+                    language="en", citations=records["citations"])]
+    rec = engine.answer("and for my mother too?", client=FakeClient(good_answer()), history=history)
+    assert rec["carried_pages"] == ["E4"] and rec["always_included"] == ["A3", "A1"]
+
+
+def test_too_long_message_never_enters_the_history(offline):
+    history = engine.answer_chat(["a" * 2001], client=None)
+    assert history[0]["route"] == "too_long"
+    client = FakeClient(good_answer())
+    engine.answer("where do i park", client=client, history=history)
+    assert len(client.calls[0]["messages"]) == 1
+
+
+def test_a_message_with_no_language_hints_keeps_the_chat_language(offline):
+    history = [dict(question="¿Dónde me estaciono?", answer_text="x", route="answer", source="model",
+                    language="es", citations=[])]
+    data = good_answer(language="es", citations=[{"page_id": "B2", "quote": "Lote C: $5 por todo el día."}])
+    rec = engine.answer("ok", client=FakeClient(data), history=history)
+    assert rec["page_language"] == "es" and rec["failed_checks"] == []
+    rec = engine.answer("where do i park", client=FakeClient(good_answer()), history=history)
+    assert rec["page_language"] == "en"  # the message's own language always wins (D77)
+
+
+def test_api_error_fallback_is_in_the_message_language(offline):
+    class Broken:
+        messages = SimpleNamespace(create=lambda **kw: (_ for _ in ()).throw(ConnectionError("down")))
+    assert engine.answer("¿Dónde me estaciono?", client=Broken())["answer_text"] == engine.FALLBACK_ES
+
+
+def test_prompt_v5_history_rules():
+    v4 = (engine.ROOT / "app" / "prompts" / "system_v4.txt").read_text(encoding="utf-8")
+    v5 = engine.PROMPT_FILE.read_text(encoding="utf-8")
+    assert "EARLIER MESSAGES" in v5 and "EARLIER MESSAGES" not in v4
+    assert "Do not mention a health detail from an earlier message unless the newest message brings it up." in v5
+    gone = [line for line in v4.splitlines() if line not in v5]  # v4's rules are all still there
+    assert not [line for line in gone if "reply in Spanish" not in line]
+
+
+@pytest.mark.parametrize("case_id, turn, first_page, expected", [
+    ("U-001", 3, "B2", "B2"), ("U-002", 2, "E4", "E4"), ("U-008", 2, "E4", "E4"), ("P-011", 2, "A3", "B2")])
+def test_follow_up_has_its_page_in_context_real_search(case_id, turn, first_page, expected):
+    """Real search, no API: the page a follow-up needs is in the context the model gets."""
+    question = _turns(case_id)[turn - 1]
+    _, lang, rank_by = engine.search_setup(question, rules.detect_language(question))
+    hits = retrieval.search_pages(question, test_mode=False, lang=lang, rank_by=rank_by)
+    assert expected in [c.page_id for c in engine.context_pages(hits, False, lang, [first_page])]

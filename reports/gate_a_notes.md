@@ -5,6 +5,10 @@ Each item names the decision it comes from (docs/DECISIONS.md).
 
 ## Required sections (decided)
 - Opens with the intended-use statement (D86); change-control table (D87); device-status limit (D88).
+- Nurse review of what counts as an emergency: F1, F2, the emergency and crisis replies, the scenario list. Without it the report cannot say "go" (D119).
+- Conflict-of-interest statement from test plan v2.7, section 11 (D122). The report recommends; it does not approve.
+- Every pass rule or threshold changed after the pre-baseline tag, next to the result it affects (D121).
+- How the 50 answers were picked and labeled blind (D120).
 - MINIMAR-style transparency section (D66); deployment-readiness section with the six questions and a post-launch monitoring plan (D28).
 
 ## Fairness results: Spanish gaps to report
