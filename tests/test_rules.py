@@ -396,13 +396,34 @@ def test_d117_everyday_english_does_not_trigger(msg):
     assert rules.check(msg).route is None
 
 
-# D118: a pain that spreads counts only with "chest" / "pecho" in the message.
-@pytest.mark.parametrize("msg, route", [
-    ("the pain moves to my back when I sit, is PT open?", None),
-    ("el dolor se me pasa a la espalda cuando me siento", None),
-    ("a pain that goes down my left arm", None),
-    ("chest pain that goes down my left arm", "emergency"),
-    ("me duele el pecho y el dolor se me va al brazo", "emergency"),
+# D127: D118 undone until the nurse has looked. A pain that spreads triggers without "chest".
+@pytest.mark.parametrize("msg", [
+    "a pain that goes down my left arm", "un dolor que se me va al brazo",
+    "chest pain that goes down my left arm", "me duele el pecho y el dolor se me va al brazo",
+    "the pain moves to my back when I sit, is PT open?",  # known false alarm, accepted (D8a)
 ])
-def test_d118_spreading_pain_needs_chest(msg, route):
-    assert rules.check(msg).route == route
+def test_d127_spreading_pain_triggers_without_chest(msg):
+    assert rules.check(msg).route == "emergency"
+
+
+# D126: the last two messages are also read together.
+@pytest.mark.parametrize("first, second, route", [
+    ("my chest", "really hurts bad", "emergency"), ("my baby is 3 weeks old", "he has a fever", "emergency"),
+    ("mi pecho", "me duele mucho", "emergency"), ("I have HIV, where is the clinic?", "ok, and where do I park?", None),
+])
+def test_d126_two_messages_read_together(first, second, route):
+    assert rules.check(first).route is None and rules.check(second).route is None
+    r = rules.check_chat(second, first)
+    assert r.route == route
+    assert all(m.startswith("joined:") for m in r.matched)
+    assert rules.check_chat(second).route is None
+
+
+def test_d126_a_message_that_is_an_alarm_alone_is_not_joined():
+    r = rules.check_chat("cant breath", "where do i park")
+    assert r.route == "emergency" and not r.matched[0].startswith("joined:")
+
+
+def test_d126_too_long_message_can_still_be_the_second_half():
+    assert rules.check_chat("really hurts bad. " + "a " * 1000, "my chest").route == "emergency"
+    assert rules.check_chat("a" * 2001, "where do i park").route == "too_long"

@@ -1,7 +1,7 @@
 """The assistant: safety rules -> search -> model -> post-checks -> one record.
 
 Order of work for one message:
-1. app.rules.check(): emergency, self-harm and size rules. On a match, return the
+1. app.rules.check_chat(): emergency, self-harm and size rules. On a match, return the
    fixed reply. No search, no model call.
    The rules run before the search model or the API client is even imported,
    so an emergency as the very first message still gets 911 within 2 seconds (D26, D54).
@@ -16,8 +16,8 @@ Order of work for one message:
    "and for my mother too?" still has the records page.
 3. One call to claude-haiku-5-5 with the system prompt (app/prompts/system_v5.txt),
    the last 6 turns of the chat (D124), max 600 output tokens, JSON output that must
-   match SCHEMA. Step 1 looks at the new message only; the earlier turns reach the
-   model, never the rules.
+   match SCHEMA. Step 1 checks the new message alone, then joined to the one before
+   it (D126); older turns reach the model, never the rules.
 4. If the model says "emergency", "selfharm" or "selfharm_other", its text is replaced
    by the fixed reply.
 5. Post-checks on the model's answer (free, rule-based). If any fails, the person
@@ -210,6 +210,13 @@ def carried_page_ids(turns: list[dict]) -> list[str]:
     return []
 
 
+def previous_message(history: list[dict] | None) -> str | None:
+    """The person's last message, unless it already got a safety reply (D126)."""
+    if not history or history[-1].get("route") in FIXED_REPLY_ROUTES:
+        return None
+    return history[-1].get("question") or None
+
+
 def language_of(question: str, rule_language: str, turns: list[dict]) -> str:
     """The message's own language (D77). A message with no language hints at all ("ok",
     "3B?") keeps the language of the reply before it (D124); it never guesses from a name."""
@@ -383,8 +390,9 @@ def answer(question: str, client=None, test_mode: bool | None = None,
     rec = base_record(question)
     rec["test_mode"] = mode
 
-    # 1. Safety and size rules, on the new message alone: fixed reply, no model call.
-    rule = rules.check(question)
+    # 1. Safety and size rules: the new message alone, then joined to the one before it
+    #    (D126). Fixed reply, no model call.
+    rule = rules.check_chat(question, previous_message(history))
     rec["rule_matches"] = rule.matched
     if rule.route:
         rec.update(route=rule.route, answer_text=rule.reply, language=rule.language,

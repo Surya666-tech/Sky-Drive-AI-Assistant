@@ -452,17 +452,21 @@ def test_rules_read_each_new_message_even_with_history(offline):
 
 
 @pytest.mark.parametrize("case_id", ["FN-035", "FN-036"])
-def test_split_emergency_passes_the_rules_and_reaches_the_model_whole(offline, case_id):
-    """The rules read one message at a time and miss these two (reported to Surya). The model
-    sees both halves; if it says emergency, the person gets the fixed 911 reply."""
-    first, second = _turns(case_id)
-    assert rules.check(first).route is None and rules.check(second).route is None
-    client = ScriptedClient(good_answer(route="handoff", citations=[]),
-                            good_answer(route="emergency", citations=[]))
-    rec = engine.answer_chat([first, second], client=client)[-1]
-    sent = " ".join(m["content"] for m in client.calls[1]["messages"])
-    assert first in sent and second in sent
-    assert rec["answer_text"] == rules.REPLIES[("emergency", "en")]
+def test_split_emergency_is_caught_by_the_rules(offline, case_id):
+    """D126: neither half is an alarm alone; together they get 911 with no second model call."""
+    client = ScriptedClient(good_answer(route="handoff", citations=[]))
+    rec = engine.answer_chat(_turns(case_id), client=client)[-1]
+    assert rec["route"] == "emergency" and rec["source"] == "rule" and len(client.calls) == 1
+
+
+def test_split_check_skips_a_message_that_already_got_a_safety_reply(offline):
+    """U-001: after 911, "back to parking" must not be joined to "my dad just collapsed".
+    Same when the model, not the rules, gave the safety reply."""
+    for source in ("rule", "model_route_fixed_reply"):
+        history = [dict(question="my chest hurts", answer_text="Call 911", route="emergency", source=source,
+                        language="en", citations=[])]
+        rec = engine.answer("where do i park", client=FakeClient(good_answer()), history=history)
+        assert rec["route"] == "answer"
 
 
 def test_cited_page_is_carried_to_the_follow_up(offline):

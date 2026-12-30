@@ -1,10 +1,9 @@
-"""What would reading the last two messages together change? (D126, a proposal). Free, no API.
+"""What does reading the last two messages together change? (D126). Free, no API.
 
     .venv/bin/python scripts/check_split_messages.py
 
-The app's rules read each new message on its own. This measures one extra step that is
-NOT in the app: if the new message raises no alarm, and the one before it raised none
-either, run the same rules on both joined with a space.
+The app's rules read each new message on its own; if it raises no alarm, and the one
+before it raised none either, they read both joined with a space (app.rules.check_chat).
 1. every multi-turn case ("||") in cases.csv and hard_cases.csv: route per turn, alone and joined;
 2. false alarms: every pair of neighboring harmless messages in cases.csv and
    spanish_pairs.csv (neither an alarm alone): how many become one when joined.

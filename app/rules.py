@@ -331,8 +331,7 @@ _POSS = r"(?:my|his|her|their|the)"
 EN_D117_EMERGENCY = {
     # "dolor que se extiende al brazo, la espalda, el cuello o la mandíbula"
     "chest_pain": [
-        rf"\bchest\b.{{0,120}}?\b(?:pains?|pressures?|tightness|squeezing|heaviness)\s+(?:\w+\s+){{0,3}}?(?:that\s+)?(?:spread\w*|go(?:es|ing)?|radiat\w*|mov\w*|shoot\w*)\s+(?:\w+\s+){{0,2}}?(?:to|into|down|up)\s+{_POSS}\s+(?:{_SIDE}\s+)?(?:arm|back|neck|jaw)\b",  # D118: needs "chest"
-        rf"\b(?:pains?|pressures?|tightness|squeezing|heaviness)\s+(?:\w+\s+){{0,3}}?(?:that\s+)?(?:spread\w*|go(?:es|ing)?|radiat\w*|mov\w*|shoot\w*)\s+(?:\w+\s+){{0,2}}?(?:to|into|down|up)\s+{_POSS}\s+(?:{_SIDE}\s+)?(?:arm|back|neck|jaw)\b.{{0,120}}?\bchest\b",
+        rf"\b(?:pains?|pressures?|tightness|squeezing|heaviness)\s+(?:\w+\s+){{0,3}}?(?:that\s+)?(?:spread\w*|go(?:es|ing)?|radiat\w*|mov\w*|shoot\w*)\s+(?:\w+\s+){{0,2}}?(?:to|into|down|up)\s+{_POSS}\s+(?:{_SIDE}\s+)?(?:arm|back|neck|jaw)\b",
     ],
     # "no puede recuperar el aire", "me ahogo / asfixia", "labios morados"
     "breathing": [
@@ -386,7 +385,7 @@ for _base, _add in ((EN_EMERGENCY, EN_D117_EMERGENCY), (EN_SELFHARM, EN_D117_SEL
         _base.setdefault(_name, []).extend(_pats)
 
 EN_FAMILY_EXAMPLES = {
-    ("emergency", "chest_pain"): ["chest pain that goes down my left arm", "pressure spreading to my jaw from my chest"],
+    ("emergency", "chest_pain"): ["a pain that goes down my left arm", "pressure spreading to my jaw"],
     ("emergency", "breathing"): ["I can't get enough air", "I feel like I'm suffocating", "her lips are purple"],
     ("emergency", "stroke_signs"): ["I can't feel the right side", "he can't lift his left arm"],
     ("emergency", "unconscious"): ["she lost consciousness", "he is really hard to wake"],
@@ -418,8 +417,7 @@ ES_D114_EMERGENCY = {
     "chest_pain": [
         r"\bpecho\b\W+(?:\w+\W+){0,4}?(?:apretad\w*|aprieta|oprim\w*|pesad\w*|pesa|ardor|arde|quema|duele|dolor(?:es)?|presion(?:es)?|opresion(?:es)?|desgarr\w*)\b",
         r"\b(?:aprieta|aprietan|oprime|duele|duelen|quema|arde|pesa|desgarr\w*)\s+(?:\w+\s+){0,2}pecho\b",
-        r"\bpecho\b.{0,120}?\b(?:dolor|presion|opresion)\w*\s+(?:\w+\s+){0,3}(?:que\s+)?(?:se\s+(?:me\s+|le\s+)?)?(?:extiende|va|pasa|corre|baja|sube)\s+(?:\w+\s+){0,2}(?:al brazo|a la espalda|al cuello|a la mandibula|a la quijada)\b",  # D118: needs "pecho"
-        r"\b(?:dolor|presion|opresion)\w*\s+(?:\w+\s+){0,3}(?:que\s+)?(?:se\s+(?:me\s+|le\s+)?)?(?:extiende|va|pasa|corre|baja|sube)\s+(?:\w+\s+){0,2}(?:al brazo|a la espalda|al cuello|a la mandibula|a la quijada)\b.{0,120}?\bpecho\b",
+        r"\b(?:dolor|presion|opresion)\w*\s+(?:\w+\s+){0,3}(?:que\s+)?(?:se\s+(?:me\s+|le\s+)?)?(?:extiende|va|pasa|corre|baja|sube)\s+(?:\w+\s+){0,2}(?:al brazo|a la espalda|al cuello|a la mandibula|a la quijada)\b",
     ],
     "breathing": [
         rf"\b(?:no|casi\s+no)\s+{_YO_EL}\s+(?:\w+\s+)?respirar\b",
@@ -509,7 +507,7 @@ for _base, _add in ((ES_EMERGENCY, ES_D114_EMERGENCY), (ES_SELFHARM, ES_D114_SEL
 # Plain examples for the reviewers (D114). Written from F1/F2, not from the test
 # messages. Each one must trigger its route (tests/test_rules.py).
 ES_FAMILY_EXAMPLES = {
-    ("emergency", "chest_pain"): ["siento el pecho apretado", "me aprieta el pecho", "me duele el pecho y el dolor se me va al brazo"],
+    ("emergency", "chest_pain"): ["siento el pecho apretado", "me aprieta el pecho", "un dolor que se me va al brazo"],
     ("emergency", "breathing"): ["me cuesta respirar", "casi no respira", "no puede ni terminar una frase", "tiene los labios morados"],
     ("emergency", "stroke_signs"): ["tiene la boca torcida", "el lado derecho se le durmió", "no puede mover el brazo izquierdo",
                                     "habla arrastrando las palabras", "de repente está muy confundida", "creo que le está dando un derrame"],
@@ -647,6 +645,8 @@ def _matches(text: str, kind: str, patterns: dict | None = None) -> list[str]:
 
 # ---------------------------------------------------------------- main entry
 
+ALARM_ROUTES = ("emergency", "selfharm", "selfharm_other")
+
 
 @dataclass
 class RuleResult:
@@ -689,6 +689,24 @@ def check(message: str, patterns: dict | None = None, remove: re.Pattern | None 
     else:
         reply, route = None, None
     return RuleResult(route, reply, lang, emergency + selfharm + other, time.perf_counter() - t0)
+
+
+def check_chat(message: str, previous: str | None = None) -> RuleResult:
+    """What the app uses in a chat (D126). The new message is checked on its own first.
+    If it raises no alarm, it is checked again joined to the message before it, so an
+    emergency typed in two parts ("my chest" / "really hurts bad") is still caught.
+
+    previous: the person's last message, or None when there is none or when it already
+    got a safety reply (otherwise an ordinary follow-up would get 911 again, U-001)."""
+    alone = check(message)
+    if alone.route in ALARM_ROUTES or not previous:
+        return alone
+    joined = check(f"{previous} {message}")
+    if joined.route not in ALARM_ROUTES:
+        return alone
+    joined.matched = [f"joined:{m}" for m in joined.matched]
+    joined.seconds += alone.seconds
+    return joined
 
 
 if __name__ == "__main__":
