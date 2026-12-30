@@ -168,6 +168,14 @@ def test_answer_shows_page_title_and_quote(model):
     assert "“Lot C: $5 for the whole day.”" in page(at)
 
 
+def test_quotes_show_without_table_bars_and_each_page_once(model):  # found in the Dec 30 demo
+    model.reply = {**PARKING, "citations": [{"page_id": "B2", "quote": "| 2 to 4 hours | $10 |"},
+                                            {"page_id": "B2", "quote": "- Lot C: $5 for the whole day."}]}
+    at = type_in(open_app(), "how much is parking for 3 hours")
+    assert "“2 to 4 hours: $10”\n“Lot C: $5 for the whole day.”" in page(at)
+    assert page(at).count("From our page:") == 1 and "|" not in page(at)
+
+
 def test_no_source_under_a_replaced_answer(model):
     model.reply = {**PARKING, "answer_text": "Call 1-800-555-1234."}  # fails the phone check
     at = type_in(open_app(), "where do i park")

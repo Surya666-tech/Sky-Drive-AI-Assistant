@@ -54,6 +54,17 @@ def to_html(text: str, links: bool = False) -> str:
         safe)
 
 
+def tidy_quote(quote: str) -> str:
+    """The quoted words without the page's layout marks: table bars and list dashes. For the
+    screen only; the engine has already checked the quote as written, and the log is unchanged."""
+    lines = []
+    for line in quote.splitlines():
+        if "|" in line:
+            line = ": ".join(cell.strip() for cell in line.split("|") if cell.strip())
+        lines.append(re.sub(r"^\s*[-*]\s+", "", line))
+    return "\n".join(lines).strip()
+
+
 def paragraph(text: str, lang: str = "", links: bool = False, role: str = "", style: str = "") -> str:
     attrs = "".join(f' {k}="{v}"' for k, v in (("lang", lang), ("role", role)) if v and v != "both")
     return f'<div{attrs} style="{WRAP};{style}">{to_html(text, links)}</div>'
@@ -82,10 +93,14 @@ def draw_turn(turn: chat.Turn) -> None:
         if turn.record.get("source") == "model":  # never under "I'm not sure" or an app message
             label = UI["source_label"]["es" if lang == "es" else "en"]
             page_lang = turn.record.get("page_language", lang)
+            quotes: dict[str, list[str]] = {}  # each page once, with all its quotes under it
             for c in turn.record.get("citations") or []:
-                title = chat.page_title(c["page_id"], page_lang)
+                quotes.setdefault(c["page_id"], []).append(tidy_quote(c["quote"]))
+            for page_id, texts in quotes.items():
+                title = to_html(chat.page_title(page_id, page_lang))
+                lines = "\n".join(f"“{to_html(q, links=True)}”" for q in dict.fromkeys(texts))
                 st.html(f'<div lang="{page_lang}" style="{WRAP};font-size:.9rem">{to_html(label)} '
-                        f'<strong>{to_html(title)}</strong>\n“{to_html(c["quote"], links=True)}”</div>')
+                        f'<strong>{title}</strong>\n{lines}</div>')
         if turn.notice:
             st.html(paragraph(turn.notice, lang, role="status"))
 

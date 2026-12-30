@@ -5,7 +5,7 @@ This log doubles as interview material: it shows how and why the project changed
 
 ## Waiting for Surya (Claude's recommendation → reason)
 
-- Nothing is waiting (Dec 30, 2026).
+- **2026-12-30 · D138 · How quotes look on the screen (found in the step 10 demo):** a quote from a table showed raw bars ("| 2 to 4 hours | $10 |") and the page title was repeated for every quote. Now bars and list dashes are left out ("2 to 4 hours: $10") and each page is named once with its quotes under it. Screen only (app/web.py): the engine still checks the quote word for word, and the saved records are unchanged. → Fixed already, because it is not a frozen file; tell me if you want the raw form back.
 
 ## Decided
 
