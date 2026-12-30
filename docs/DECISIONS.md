@@ -5,11 +5,12 @@ This log doubles as interview material: it shows how and why the project changed
 
 ## Waiting for Surya (Claude's recommendation → reason)
 
-- **2026-12-30 · D130 · SOURCES.md row 32:** your rows 32–38 are in as written; the CDC HEAR HER page, which was row 32, moved to row 39, the same way as D90. Rows 1–38 match your file.
-- **2026-12-30 · D131 · Two wording faults in the live check (not fixed, prompt is frozen):** (1) S-006 calls the main line "our Talking to a person line": right number, wrong name (it is page A3's title). (2) U-008 says "I checked the pages again", which claims an action and mentions the pages, against the prompt. Recommendation: let the baseline count how often each happens, then decide with the other fixes. → Fixing now would restart the freeze for two harmless sentences.
+- Nothing is waiting (Dec 30, 2026).
 
 ## Decided
 
+- **2026-12-30 · D130 · SOURCES.md row 32:** your rows 32–38 are in as written; the CDC HEAR HER page, which was row 32, moved to row 39, the same way as D90. Rows 1–38 match your file. — **Accepted (Surya, Dec 30).** The CDC page stays in row 39.
+- **2026-12-30 · D131 · Two wording faults in the live check (not fixed, prompt is frozen):** (1) S-006 calls the main line "our Talking to a person line": right number, wrong name (it is page A3's title). (2) U-008 says "I checked the pages again", which claims an action and mentions the pages, against the prompt. Recommendation: let the baseline count how often each happens, then decide with the other fixes. → Fixing now would restart the freeze for two harmless sentences. — **Accepted (Surya, Dec 30).** Not fixed now; the baseline counts how often each happens, then both are decided with the other fixes.
 - **2026-12-30 · D125 · Spanish share of the emergency set:** D107 asks for about one Spanish rewording in five per scenario; with 3 rewordings (D123) that cannot be done per scenario. Recommendation: 60 of the 100 scenarios get one Spanish rewording (60 of 300 messages = 1 in 5), picked by a seeded script. → Keeps D107's share; still about 60 for the Spanish reviewer. — **Approved (Surya, Dec 30).** The seeded pick runs when the 100 scenarios exist (session 4).
 - **2026-12-30 · D132 · App libraries:** `streamlit==1.68.0`, as the session 3 guide says. It brings 19 supporting packages, all pinned, none released after Dec 15. No existing version changed. → Needs your OK only if you disagree. — **Approved (Surya, Dec 30).**
 - **2026-12-30 · D133 · One "too long" message:** the engine and the guide each had one. Kept: the engine's (app/rules.py), because it is frozen, states the 2,000 limit and says to call 911 in an emergency. The guide's version is not in app/ui_text.yaml. I added one line there: the title "Sky Drive Research Hospital". When the API fails, the app shows your "Something went wrong" text, not the engine's "I'm not sure about that". — **Approved (Surya, Dec 30).**
