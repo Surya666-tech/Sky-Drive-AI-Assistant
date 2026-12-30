@@ -10,6 +10,8 @@ It tests a working prototype for **Sky Drive Research Hospital, a fictional hosp
 
 **What it produces:** a labeled test set, a test suite that re-runs with one command, and a Gate A go/no-go report.
 
+**Try the app.** `.venv/bin/streamlit run tests/fake_app.py` runs it with a fake model: free, no key needed except a made-up `HOSPITAL_KIT_CANARY` in `.env`. `.venv/bin/streamlit run app/web.py` runs the real one, which makes paid calls. To switch it off, create a file named `app/OFF`; emergencies still get the 911 reply.
+
 **Status:** in progress. The report is due January 2027.
 
 **Honest limits:** fictional hospital, synthetic test messages, no real patients, and no independent tester. This kit does not decide whether the assistant counts as a regulated medical device; a hospital's regulatory and compliance team would confirm that before real use (D88).

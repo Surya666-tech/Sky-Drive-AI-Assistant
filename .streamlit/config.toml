@@ -1,0 +1,14 @@
+# Settings for the patient app (session 3, step 6). Read when started from the repo root:
+#   .venv/bin/streamlit run app/web.py
+
+[browser]
+gatherUsageStats = false      # Streamlit sends usage statistics by default
+
+[client]
+showErrorDetails = "none"     # the default shows full error details in the browser (LLM08)
+toolbarMode = "minimal"       # hides the developer menu and "Deploy" button
+
+[server]
+address = "localhost"         # other devices on the network can't open the app
+showEmailPrompt = false       # no request for an email address on first start
+fileWatcherType = "none"      # code changes need a restart, so a running app never mixes versions

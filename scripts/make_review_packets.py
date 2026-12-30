@@ -12,6 +12,8 @@ import csv
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -47,6 +49,19 @@ def quote(text: str) -> str:
     return "\n".join("> " + line if line else ">" for line in text.splitlines())
 
 
+def screen_text_section() -> list[str]:
+    """Every word the app shows on its own (app/ui_text.yaml), English next to Spanish."""
+    ui = yaml.safe_load((ROOT / "app" / "ui_text.yaml").read_text(encoding="utf-8"))
+    parts = ["## Screen text (session 3)", "",
+             "The words around the chat: the notice, buttons and short messages. Same questions as above.", "",
+             "| Where | English | Spanish (to review) | Your mark |", "|---|---|---|---|"]
+    for key, value in ui.items():
+        if isinstance(value, dict):
+            en, es = (v if isinstance(v, list) else [v] for v in (value["en"], value["es"]))
+            parts += [f"| {key} | {a} | {b} | |" for a, b in zip(en, es, strict=True)]
+    return parts + [""]
+
+
 def spanish_packet() -> str:
     parts = [
         "# Spanish reviewer packet — fixed replies and fallback",
@@ -68,6 +83,7 @@ def spanish_packet() -> str:
                   "Your mark: ______", ""]
     parts += ["## Fallback (any failed check, D44)", "", "**English**", "", quote(FALLBACK), "",
               "**Spanish (to review)**", "", quote(FALLBACK_ES), "", "Your mark: ______", ""]
+    parts += screen_text_section()
     pages = sorted(ES_DIR.glob("*.md"), key=lambda p: (p.name[0], int(p.name.split("-")[0][1:])))
     parts += [
         "## Spanish FAQ pages (drafts, D91)",

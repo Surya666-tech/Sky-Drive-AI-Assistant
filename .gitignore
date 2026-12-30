@@ -15,3 +15,9 @@ __pycache__/
 
 # Search index: rebuilt from the pages on demand (app/retrieval.py)
 app/index/
+
+# Chat logs and the daily call counter (session 3, step 7)
+logs/
+
+# The off switch is a state of one machine, never part of the code
+app/OFF

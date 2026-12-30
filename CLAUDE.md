@@ -158,8 +158,9 @@ hospital-ai-testkit/
   .env.example     HOSPITAL_KIT_API_KEY=, HOSPITAL_KIT_GEMINI_KEY=   (the real .env is never committed)
   docs/            DECISIONS.md, STATUS.md, SOURCES.md, research brief (Word), test plan (Word)
   content/faq/     PAGE_PLAN.md, pages in en/ and es/, test-only/ (retired + poisoned pages)
-  app/             the prototype assistant
-  scripts/         free checks (check_content, check_readability), split_holdout, run_free_checks.sh
+  app/             the prototype assistant: web.py (screen), chat.py (order of checks, limits), chat_logs.py, engine.py, rules.py
+  logs/            chat logs, personal details masked, deleted after 30 days (never committed)
+  scripts/         free checks (check_content, check_readability), check_secrets, split_holdout, run_free_checks.sh
   tests/           cases.csv, critical_cases.csv, emergency_short.csv, anchors.csv, smoke.csv,
                    holdout/ (never open, D23), emergency/ (hard_cases.csv), promptfoo/, ragas/, fairness/, pytest files
   results/         raw run outputs, dated, never edited by hand

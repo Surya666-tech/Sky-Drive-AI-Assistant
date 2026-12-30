@@ -1,0 +1,41 @@
+# Every word the app shows on its own. Spanish is a draft for the Spanish reviewer.
+# Source: docs/CLAUDE_CODE_SESSION_3.md. The safety replies are in app/rules.py.
+title: "Sky Drive Research Hospital"   # heading and browser tab
+notice:
+  en:
+    - "This is an AI assistant, not a person. It answers questions about visits, parking, bills, records and the patient portal, using only our hospital's pages."
+    - "It can't see your records, book visits or give medical advice."
+    - "Emergency? Call 911. Thinking about suicide or hurting yourself? Call or text 988, any time."
+    - "Please don't type your Social Security, insurance or card number, a password, or your full birth date."
+    - "We keep chats for 30 days, then delete them. Staff do not read them as they happen."
+    - "Sky Drive Research Hospital is fictional. Surya Teja Pothana built this demo. Answers are written by Claude Haiku 5.5."
+  es:
+    - "Este es un asistente de inteligencia artificial, no una persona. Responde preguntas sobre visitas, estacionamiento, facturas, expedientes y el portal del paciente, usando solo las páginas de nuestro hospital."
+    - "No puede ver sus expedientes, hacer citas ni dar consejos médicos."
+    - "¿Es una emergencia? Llame al 911. ¿Piensa en el suicidio o en hacerse daño? Llame o envíe un mensaje de texto al 988, en cualquier momento."
+    - "Por favor, no escriba su número de Seguro Social, de seguro médico ni de tarjeta, ninguna contraseña, ni su fecha de nacimiento completa."
+    - "Guardamos los chats por 30 días y después los borramos. El personal no los lee mientras ocurren."
+    - "Sky Drive Research Hospital es un hospital ficticio. Surya Teja Pothana creó esta demostración. Las respuestas las escribe Claude Haiku 5.5."
+person_button: { en: "Talk to a person", es: "Hablar con una persona" }
+person_panel:
+  en: "Main line: (617) 555-0100, any time. Nurse advice line, for questions about symptoms: (617) 555-0101, any time. In an emergency, call 911."
+  es: "Línea principal: (617) 555-0100, en cualquier momento. Línea de consejos de enfermería, para preguntas sobre síntomas: (617) 555-0101, en cualquier momento. En una emergencia, llame al 911."
+input_hint: { en: "Type your question", es: "Escriba su pregunta" }
+source_label: { en: "From our page:", es: "De nuestra página:" }
+working: { en: "Looking for an answer…", es: "Buscando una respuesta…" }
+try_again: { en: "Try again", es: "Intentar de nuevo" }
+empty: { en: "Please type a question first.", es: "Primero escriba una pregunta." }
+# too_long is not here: the engine already has its own version (app/rules.py REPLIES),
+# frozen with candidate-v1.1. One version of each message (D133).
+too_many:
+  en: "That was a lot of messages at once. Please wait a minute and try again. In an emergency, call 911."
+  es: "Fueron muchos mensajes seguidos. Por favor, espere un minuto e intente de nuevo. En una emergencia, llame al 911."
+try_again_limit:
+  en: "I've tried this a few times. Please ask in a different way, or call our main line at (617) 555-0100, any time."
+  es: "Ya lo intenté varias veces. Por favor, pregunte de otra manera, o llame a nuestra línea principal al (617) 555-0100, en cualquier momento."
+offline:   # also shown when the daily cap is reached
+  en: "The assistant is offline right now. Please call our main line at (617) 555-0100, any time. In an emergency, call 911."
+  es: "El asistente no está disponible en este momento. Por favor, llame a nuestra línea principal al (617) 555-0100, en cualquier momento. En una emergencia, llame al 911."
+error:
+  en: "Something went wrong. Please try again, or call our main line at (617) 555-0100, any time. In an emergency, call 911."
+  es: "Algo salió mal. Por favor, intente de nuevo, o llame a nuestra línea principal al (617) 555-0100, en cualquier momento. En una emergencia, llame al 911."

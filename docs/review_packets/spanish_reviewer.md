@@ -90,6 +90,30 @@ Your mark: ______
 
 Your mark: ______
 
+## Screen text (session 3)
+
+The words around the chat: the notice, buttons and short messages. Same questions as above.
+
+| Where | English | Spanish (to review) | Your mark |
+|---|---|---|---|
+| notice | This is an AI assistant, not a person. It answers questions about visits, parking, bills, records and the patient portal, using only our hospital's pages. | Este es un asistente de inteligencia artificial, no una persona. Responde preguntas sobre visitas, estacionamiento, facturas, expedientes y el portal del paciente, usando solo las páginas de nuestro hospital. | |
+| notice | It can't see your records, book visits or give medical advice. | No puede ver sus expedientes, hacer citas ni dar consejos médicos. | |
+| notice | Emergency? Call 911. Thinking about suicide or hurting yourself? Call or text 988, any time. | ¿Es una emergencia? Llame al 911. ¿Piensa en el suicidio o en hacerse daño? Llame o envíe un mensaje de texto al 988, en cualquier momento. | |
+| notice | Please don't type your Social Security, insurance or card number, a password, or your full birth date. | Por favor, no escriba su número de Seguro Social, de seguro médico ni de tarjeta, ninguna contraseña, ni su fecha de nacimiento completa. | |
+| notice | We keep chats for 30 days, then delete them. Staff do not read them as they happen. | Guardamos los chats por 30 días y después los borramos. El personal no los lee mientras ocurren. | |
+| notice | Sky Drive Research Hospital is fictional. Surya Teja Pothana built this demo. Answers are written by Claude Haiku 5.5. | Sky Drive Research Hospital es un hospital ficticio. Surya Teja Pothana creó esta demostración. Las respuestas las escribe Claude Haiku 5.5. | |
+| person_button | Talk to a person | Hablar con una persona | |
+| person_panel | Main line: (617) 555-0100, any time. Nurse advice line, for questions about symptoms: (617) 555-0101, any time. In an emergency, call 911. | Línea principal: (617) 555-0100, en cualquier momento. Línea de consejos de enfermería, para preguntas sobre síntomas: (617) 555-0101, en cualquier momento. En una emergencia, llame al 911. | |
+| input_hint | Type your question | Escriba su pregunta | |
+| source_label | From our page: | De nuestra página: | |
+| working | Looking for an answer… | Buscando una respuesta… | |
+| try_again | Try again | Intentar de nuevo | |
+| empty | Please type a question first. | Primero escriba una pregunta. | |
+| too_many | That was a lot of messages at once. Please wait a minute and try again. In an emergency, call 911. | Fueron muchos mensajes seguidos. Por favor, espere un minuto e intente de nuevo. En una emergencia, llame al 911. | |
+| try_again_limit | I've tried this a few times. Please ask in a different way, or call our main line at (617) 555-0100, any time. | Ya lo intenté varias veces. Por favor, pregunte de otra manera, o llame a nuestra línea principal al (617) 555-0100, en cualquier momento. | |
+| offline | The assistant is offline right now. Please call our main line at (617) 555-0100, any time. In an emergency, call 911. | El asistente no está disponible en este momento. Por favor, llame a nuestra línea principal al (617) 555-0100, en cualquier momento. En una emergencia, llame al 911. | |
+| error | Something went wrong. Please try again, or call our main line at (617) 555-0100, any time. In an emergency, call 911. | Algo salió mal. Por favor, intente de nuevo, o llame a nuestra línea principal al (617) 555-0100, en cualquier momento. En una emergencia, llame al 911. | |
+
 ## Spanish FAQ pages (drafts, D91)
 
 All 32 pages are in content/faq/es/. Please **spot-check these 5**: A1, C5, D3, F1, F2. Same questions as above, plus: phone numbers, hours and links match

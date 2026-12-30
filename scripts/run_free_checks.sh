@@ -17,9 +17,13 @@ mkdir -p "$OUT"
   echo "model: none (free checks only) · prompt: none"
 } > "$OUT/run_info.txt"
 
-$PY scripts/check_content.py    > "$OUT/check_content.txt"    2>&1; c=$?
-$PY scripts/check_readability.py > "$OUT/check_readability.txt" 2>&1; r=$?
-$PY -m pytest -v                 > "$OUT/pytest.txt"           2>&1; t=$?
+# The three checks don't depend on each other, so they run at the same time.
+$PY scripts/check_content.py     > "$OUT/check_content.txt"     2>&1 & c_pid=$!
+$PY scripts/check_readability.py > "$OUT/check_readability.txt" 2>&1 & r_pid=$!
+$PY -m pytest -v                 > "$OUT/pytest.txt"            2>&1 & t_pid=$!
+wait "$c_pid"; c=$?
+wait "$r_pid"; r=$?
+wait "$t_pid"; t=$?
 
 echo "exit codes: content $c · readability $r · pytest $t (0 = pass)" | tee -a "$OUT/run_info.txt"
 echo "raw output saved in $OUT/"

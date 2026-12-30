@@ -1,11 +1,11 @@
 # Status — Dec 30, 2026
 
-- **Session 3, step 0 done; engine frozen as `candidate-v1.1` (Dec 30).** Engine, prompt (system_v5), search and rules do not change before the baseline. Steps 1–10 next.
-- **Done today:** D119–D123 logged · test plan v2.7 in, v2.6 out · CLAUDE.md, README and Gate A notes updated · SOURCES.md rows 1–39 · chat history and prompt system_v5 (D124) · FN-035 and FN-036 (one emergency over two messages).
-- **D109, D111, D112:** D109 done (D113). D111 done (D114, mirrored in English by D117); the nurse and the Spanish reviewer still check the lists. D112: candidate built (D115), not switched; waits for the Spanish reviewer's ~10 messages.
-- **Checks [verified]:** 488 pytest pass (results/2026-12-30_0644_free-checks/). Live check of system_v5: 14 calls, ~$0.009, all 7 chats safe (D128). Twins: English 52/57, Spanish 51/57.
+- **Session 3, steps 0–9 done; step 10 (paid demo, 6 calls, under 1 cent) waits for Surya's yes.** Engine, prompt (system_v5), search and rules frozen as `candidate-v1.1`; a test checks they still match the tag.
+- **New today:** the patient app (app/web.py, app/chat.py) · safe logs with 30-day deletion (app/chat_logs.py) · limits and off switch · secret scan before every commit · screen text in the Spanish reviewer's packet. Free try-out with a fake model: tests/fake_app.py.
+- **Checks [verified]:** 575 pytest pass (results/2026-12-30_0659_free-checks/). In a browser with the fake model: 911 reply in 0.2 s, also while another answer was loading; script replies show as plain text; narrow window and 200%-zoom size work.
+- **Not tested:** the app with the real model (step 10) · a screen reader.
 - **Open faults:** two wording faults, counted at the baseline (D131).
-- **Waiting for Surya:** D125 (Spanish share), D130 (source row 39), D131.
-- **Waiting for others:** Spanish reviewer's CSV (docs/review_packets/spanish_reviewer_emergency_template.csv) · nurse: what counts as an emergency (D119) · Gemini daily limit · Spanish page approval.
-- **Next:** session 3 steps 1–10 → session 4: graders, run scripts, pass-rules tag (D121), blind-label sheet (D120), scenario list, typos-and-slang and plain-wording groups.
-- **Watch:** next free number D132 · plan v2.7 section 13 quotes the Dec 25 Spanish gap (25 vs 42 of 56), now out of date · keep auto-reload off.
+- **Waiting for Surya:** D125, D130, D131, D132–D137 · yes or no to step 10 · the hand checks at the end of the session 3 guide.
+- **Waiting for others:** Spanish reviewer's CSV · nurse: what counts as an emergency (D119) · Gemini daily limit · Spanish page approval.
+- **Next:** step 10 → session 4: graders, run scripts, pass-rules tag (D121), blind-label sheet (D120), scenario list, typos-and-slang and plain-wording groups, pages T1 and T2.
+- **Watch:** next free number D138 · plan v2.7 section 13 quotes the Dec 25 Spanish gap, now out of date · keep auto-reload off.
