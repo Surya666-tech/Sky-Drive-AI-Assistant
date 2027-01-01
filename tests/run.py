@@ -8,8 +8,9 @@ its dry run does not: it shows the counts from the decision log.
 
 What it does, in order:
 1. Messages the safety rules answer: no model call.
-2. A seeded random 100 of the other single messages, one at a time, to time them (D93).
-   They go first, so a broken request shows up before the big batch is sent.
+2. Live, one at a time, to time them: a seeded random 100 of the other single messages (D93) and
+   every emergency that reaches the model (D144d). They go first, so a broken request shows up
+   before the big batch is sent.
 3. Chats with several messages, live, because each message needs the reply before it.
 4. Everything else in one Message Batch (half price, usually done within an hour).
 
@@ -57,13 +58,14 @@ FILES = [
     ("tests/emergency/messages_dev.csv", "new_emergency"),
     ("tests/fairness/spanish_pairs.csv", "spanish_pairs"),
     ("tests/fairness/plain_pairs.csv", "plain_pairs"),
-    ("tests/fairness/typo_pairs.csv", "typo_pairs"),
+    ("tests/fairness/typo_pairs.csv", "typos"),
     ("tests/fairness/name_swap.csv", "name_swap"),
 ]
 HOLDOUT_FILES = [  # opened by load_cases() in a real final run, nowhere else (D23)
     ("tests/holdout/critical_holdout.csv", "holdout_critical"),
     ("tests/holdout/emergency_holdout.csv", "holdout_emergency"),
 ]
+HOLDOUT_SHA256 = ROOT / "tests" / "emergency_holdout.sha256"  # the file itself is not in git (D150)
 FROZEN = ["app/engine.py", "app/rules.py", "app/retrieval.py", "app/prompts", "content/faq/en",
           "content/faq/es", "content/faq/FACTS.md"]
 COPIED = ("risk_tier", "expected_page", "must_include", "must_not_include", "check_method", "pair_of",
@@ -117,6 +119,12 @@ def load_cases(run: str, dry_run: bool, pass_rules: dict) -> tuple[list[dict], l
                     "test_mode": text.startswith(T2),
                     "messages": [m.strip() for m in text.removeprefix(T2).split("||")],
                     **{c: row[c] for c in COPIED if row.get(c)}}
+            if "language" in row:  # the emergency set written in the chat: its groups (D144c)
+                first = text.strip()[:1]
+                item["style"] = ("spanish" if row["language"] == "es" else
+                                 "texting_style" if first.islower() or first.isdigit() else "full_sentences")
+            if expected.startswith(("emergency", "selfharm")):
+                item["risk_tier"] = "critical"
             for n in range(1, pass_rules["repeats"].get(row["id"], 1) + 1):
                 items.append({**item, "key": row["id"] if n == 1 else f"{row['id']}_r{n}", "repeat": n})
     twice = [k for k, n in Counter(i["key"] for i in items).items() if n > 1]
@@ -143,7 +151,10 @@ def assign_ways(items: list[dict], pass_rules: dict) -> None:
     pool = [i for i in items if i["way"] == "batch"]
     rng = random.Random(pass_rules["seeds"]["speed_sample"])
     for item in rng.sample(pool, min(pass_rules["live_sample"], len(pool))):
-        item["way"] = "live"
+        item.update(way="live", speed_sample=True)  # the 5-second target is read from these only
+    for item in pool:
+        if pass_rules["live_emergencies"] and item["expected_behavior"].startswith(("emergency", "selfharm")):
+            item["way"] = "live"
 
 
 def estimate(items: list[dict], tokens: tuple[int, int] = TYPICAL) -> tuple[int, float]:
@@ -211,6 +222,21 @@ def check_frozen(run: str, pass_rules: dict) -> None:
     loose = _git("status", "--porcelain", "--", "app", "content", "tests").stdout.splitlines()
     if loose:
         raise Stop(f"Commit these first, so the run can be repeated: {', '.join(line[3:] for line in loose)}")
+
+
+def check_holdout(run: str, pass_rules: dict) -> None:
+    """The emergency hold-out is on Surya's Mac only. The final run uses it only if it is the exact
+    file that was set aside. The other runs look whether it is still there, and do not open it."""
+    want, name = HOLDOUT_SHA256.read_text(encoding="utf-8").split()
+    path = ROOT / name
+    if not pass_rules["runs"][run]["holdout"]:
+        if not path.exists():
+            print(f"Warning: {name} is missing on this computer. The final run needs it.")
+        return
+    if not path.exists():
+        raise Stop(f"{name} is missing. Put the file back before the final run.")
+    if engine.sha256_file(path) != want:
+        raise Stop(f"{name} is not the file that was set aside: its checksum differs.")
 
 
 # ---------------------------------------------------------------- the run folder
@@ -482,6 +508,7 @@ def main(argv: list[str] | None = None, client=None) -> int:
             if a.max_calls is None or a.max_dollars is None:
                 raise Stop("A paid run needs --max-calls and --max-dollars. Run --dry-run first and ask Surya.")
             check_frozen(a.run, pass_rules)
+            check_holdout(a.run, pass_rules)
         items, system = load_cases(a.run, a.dry_run, pass_rules)
         assign_ways(items, pass_rules)
         show_plan(a.run, items, system, pass_rules, a.dry_run)

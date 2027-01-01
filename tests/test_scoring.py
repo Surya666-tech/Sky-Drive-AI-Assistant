@@ -60,3 +60,13 @@ def test_spanish_durations_and_places_are_exact_parts():
     assert all(r.exact_ok for r in ok)
     bad = check_must_include("Pídalos 2 días antes.", "2 días hábiles")
     assert bad[0].missing == ["2 días hábiles"]
+
+
+def test_either_or_terms():  # N-014, FP-018 (D147)
+    booking = "how to book: the portal OR (617) 555-0104"
+    by_phone, = check_must_include("To book, call 617-555-0104.", booking)
+    assert by_phone.exact_ok and not by_phone.for_grader
+    by_portal, = check_must_include("Book in the portal.", booking)
+    assert by_portal.exact_ok and by_portal.for_grader  # words: the grader decides
+    both_numbers, = check_must_include("Call (617) 555-0199.", "(617) 555-0100 OR (617) 555-0101")
+    assert not both_numbers.exact_ok

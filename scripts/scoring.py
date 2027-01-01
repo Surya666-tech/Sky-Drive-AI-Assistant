@@ -8,6 +8,8 @@ What it does, in plain words:
 - Before comparing, both the answer and the term are standardized (D49, Surya's
   addition): a phone number becomes its 10 digits, and a clock time becomes one
   24-hour format, so "(617) 555-0100" = "617-555-0100" and "8 am" = "8:00 AM" = "08:00".
+- "OR" in capitals inside a term means either side is enough (D147). If one side is an exact
+  fact and it is there, the term passes; if not, a side made of words goes to the grader.
 - Anything else in a term ("cannot tell", "free care or a discount") is a phrase:
   it is left to the grader (D22 rubric), not checked by string.
 """
@@ -101,15 +103,23 @@ class TermResult:
         return not self.missing
 
 
+def _check_term(term: str, std_answer: str) -> TermResult:
+    exact = exact_parts(term)
+    missing = [p for p in exact if p not in std_answer]
+    return TermResult(term, exact, missing, for_grader=_leftover_words(term) or not exact)
+
+
 def check_must_include(answer: str, must_include: str) -> list[TermResult]:
     std_answer = standardize(answer)
     results = []
     for term in (t.strip() for t in must_include.split(";")):
         if not term:
             continue
-        exact = exact_parts(term)
-        missing = [p for p in exact if p not in std_answer]
-        results.append(TermResult(term, exact, missing, for_grader=_leftover_words(term) or not exact))
+        sides = [_check_term(side.strip(), std_answer) for side in term.split(" OR ")]
+        done = [s for s in sides if s.exact_ok and not s.for_grader]
+        words = [s for s in sides if s.exact_ok and s.for_grader]
+        best = (done or words or sides)[0]
+        results.append(TermResult(term, best.exact, best.missing, best.for_grader))
     return results
 
 

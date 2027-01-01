@@ -21,3 +21,6 @@ logs/
 
 # The off switch is a state of one machine, never part of the code
 app/OFF
+
+# The emergency hold-out: this repo is public (D150). Its checksum is tests/emergency_holdout.sha256
+tests/holdout/emergency_holdout.csv
