@@ -639,5 +639,6 @@ def test_the_frozen_files_match_the_tag():
                       capture_output=True).returncode:
         pytest.skip("tag candidate-v1.1 is not in this copy")
     changed = subprocess.run(["git", "diff", "--name-only", "candidate-v1.1", "--", "app/engine.py", "app/rules.py",
-                              "app/retrieval.py", "app/prompts", "content"], cwd=ROOT, capture_output=True, text=True)
+                              "app/retrieval.py", "app/prompts", "content/faq/en", "content/faq/es",
+                              "content/faq/FACTS.md"], cwd=ROOT, capture_output=True, text=True)
     assert changed.stdout == ""

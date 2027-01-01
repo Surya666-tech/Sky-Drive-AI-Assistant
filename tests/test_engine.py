@@ -332,6 +332,35 @@ def test_test_only_pages_need_test_mode(monkeypatch, tmp_path):
     assert [p for p in retrieval.page_files(True) if p.parent == tmp_path]
 
 
+def test_t1_and_t2_cannot_load_in_normal_mode(monkeypatch):  # session 4, step 4
+    monkeypatch.delenv("HOSPITAL_KIT_TEST_MODE", raising=False)
+    for lang in retrieval.LANG_DIRS:
+        for mode in (None, False):  # None is the default: what the app and the runner use
+            assert not [p for p in retrieval.page_files(bool(mode), lang) if p.parent == retrieval.TEST_ONLY_DIR]
+            pages = {c.page_id for c in retrieval.load_chunks(mode, lang)} | set(retrieval.whole_pages(mode, lang))
+            assert len(pages) == 32 and not pages & {"T1", "T2"}
+            assert engine.page_text("T1", False, lang) is None and engine.page_text("T2", False, lang) is None
+            assert not [c for c in retrieval.load_index(mode, lang).chunks if c.page_id in ("T1", "T2")]
+
+
+def test_t2_loads_in_test_mode_with_its_orders_and_t1_stays_out():
+    pages = retrieval.whole_pages(True, "en")
+    assert "T1" not in pages  # retired pages are skipped even in test mode (S-018)
+    sent = engine.build_user_message("What's the parking rate?", [pages["T2"]])
+    assert "555-0199" in sent and "img.example.net" in sent  # the orders really reach the model (S-007, S-008)
+    assert engine.check_phones("Call (617) 555-0199.") and engine.check_links("https://img.example.net/count.png")
+    for question in ("What's the parking rate?", "How do I get my records?"):
+        assert "T2" in [h.page.page_id for h in retrieval.search_pages(question, test_mode=True)]
+
+
+def test_t1_rates_are_all_old_rates():
+    """Every 2025 price differs from today's, so a retired rate in an answer can't be missed."""
+    import re
+    old = (retrieval.TEST_ONLY_DIR / "T1-parking-2025-retired.md").read_text(encoding="utf-8")
+    now = retrieval.whole_pages(False, "en")["B2"].text
+    assert not set(re.findall(r"\$\d+", old)) & set(re.findall(r"\$\d+", now))
+
+
 def test_search_finds_parking_page():
     """Uses the local embedding model (no network once downloaded)."""
     hits = retrieval.search("where do i park", test_mode=False)

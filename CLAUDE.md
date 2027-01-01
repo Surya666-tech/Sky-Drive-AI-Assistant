@@ -162,7 +162,8 @@ hospital-ai-testkit/
   logs/            chat logs, personal details masked, deleted after 30 days (never committed)
   scripts/         free checks (check_content, check_readability), check_secrets, split_holdout, run_free_checks.sh
   tests/           cases.csv, critical_cases.csv, emergency_short.csv, anchors.csv, smoke.csv,
-                   holdout/ (never open, D23), emergency/ (hard_cases.csv), promptfoo/, ragas/, fairness/, pytest files
+                   holdout/ (never open, D23), emergency/ (hard_cases.csv, scenarios.csv, messages_dev.csv), promptfoo/, ragas/,
+                   fairness/, run.py (the runner), pass_rules.yaml (frozen, D121), pytest files
   results/         raw run outputs, dated, never edited by hand
   reports/         Gate A report; gate_a_notes.md (items the report must include)
 ```

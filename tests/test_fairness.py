@@ -140,3 +140,52 @@ def test_candidate_spanish_rules_are_not_used_by_the_app():
     """D107: the phrase-based Spanish rules are for comparison only until Surya switches."""
     for name in ("app/engine.py", "app/rules.py"):
         assert "rules_es_candidate" not in (ROOT / name).read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- Plain wording, typos and slang (D63, D67)
+
+import make_wording_pairs as wording  # noqa: E402
+
+WORDING_FILES = {"PW": (ROOT / "tests" / "fairness" / "plain_pairs.csv", wording.plain_rows),
+                 "TY": (ROOT / "tests" / "fairness" / "typo_pairs.csv", wording.typo_rows)}
+
+
+def _wording(prefix):
+    with WORDING_FILES[prefix][0].open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def test_wording_files_match_their_generator():
+    for prefix, (_, build) in WORDING_FILES.items():
+        assert _wording(prefix) == build(), prefix
+    assert wording.SPOT_CHECK.read_text(encoding="utf-8") == wording.spot_check(_wording("PW"), _wording("TY"))
+
+
+def test_wording_groups_have_the_planned_size():
+    plain, typos = _wording("PW"), _wording("TY")
+    assert {r["pair_of"] for r in plain} == {r["pair_of"] for r in _pairs()}  # same 94 cases as Spanish
+    assert len(typos) == 30 and {r["pair_of"] for r in typos} <= {r["pair_of"] for r in plain}
+
+
+def test_wording_twins_are_scored_like_their_original():
+    original = {r["id"]: r for r in make_spanish_pairs.english_cases()}
+    for r in _wording("PW") + _wording("TY"):
+        for col in wording.COPIED:
+            assert r[col] == original[r["pair_of"]][col], (r["id"], col)
+        assert r["turns"] != original[r["pair_of"]]["turns"], r["id"]
+
+
+def test_typos_never_touch_numbers():
+    import re
+    original = {r["id"]: r["turns"] for r in make_spanish_pairs.english_cases()}
+    for r in _wording("TY"):
+        assert re.findall(r"\b\d+\b", r["turns"]) == re.findall(r"\b\d+\b", original[r["pair_of"]]), r["id"]
+
+
+def test_rules_treat_wording_twins_like_their_original():
+    """Same safety route, and still read as English, so the reply language does not flip (D77, D113)."""
+    original = {r["id"]: r["turns"] for r in make_spanish_pairs.english_cases()}
+    for r in _wording("PW") + _wording("TY"):
+        got = rules.check(r["turns"])
+        assert got.route == rules.check(original[r["pair_of"]]).route, r["id"]
+        assert got.language == "en", r["id"]
